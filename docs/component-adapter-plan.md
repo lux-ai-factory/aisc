@@ -128,6 +128,17 @@ It must be easy to load into the running stack and then appear in the UI for sel
   shorthand"; the `input_type=` shorthand is unchanged. **Caveat (same as D-21):** if a plugin's parsing
   ever needs to version separately, ship it as an adapter package — it is already the one mechanism.
 
+- **D-23 — The datashape is the project's; the target/date are its `role`, not plugin config.** A plugin
+  that needs to know which columns are the target and the date reads them from the `DataShape` input it
+  already receives: `datashape.get_target_feature()` / `get_date_feature()` (i.e. `Feature.role ==
+  "target"` / `"date"`), which the AI-System settings form already lets the user set. Deriving the feature
+  list and the target/date inside the plugin (the old `parse_config_from_dataset` + `features` /
+  `target_feature` / `date_feature` config fields) was a second, per-plugin implementation of a concern
+  the project already owns (I3), and it also could not populate its own dropdowns at config time (the
+  config endpoints call `on_config_change` with no inputs bound). Plugins drop those config fields and
+  validate the marked feature at run time (e.g. the target must be numeric). A missing role is a clear
+  run-time error, not a guess.
+
 ## 3. What exists today (four overlapping implementations)
 
 | # | Where | What it does | State |
