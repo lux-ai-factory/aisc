@@ -1,0 +1,41 @@
+# =============================================================================
+# Dev mock-targets stack (opt-in profile).
+#
+# A tiny stdlib HTTP server that stands in for the external systems a component
+# adapter talks to, so the eval worker and a plugin adapter can be exercised end
+# to end. It is deliberately kept out of the default files: it is profile-gated
+# and started on demand.
+#
+#   docker compose --profile mock-targets -f docker-compose.mock-targets.yml up -d
+#
+# It joins the stack's existing backend network (created by the main/dev compose
+# files as `aisc_backend`), so services in the running stack reach it by name:
+# `http://mock-targets:8090`. The host port is published for local curl/browser
+# use and is configurable with MOCK_TARGETS_PORT.
+#
+# The service is `read-only` over scripts/mock-targets and runs untouched in
+# python:3.12-slim — no pip dependencies.
+# =============================================================================
+
+name: aisc
+
+services:
+  mock-targets:
+    image: python:3.12-slim
+    restart: unless-stopped
+    command: python /app/server.py
+    environment:
+      PORT: "8090"
+    volumes:
+      - ./scripts/mock-targets:/app:ro
+    ports:
+      - "${MOCK_TARGETS_PORT:-8090}:8090"
+    profiles: [mock-targets]
+    networks:
+      - aisc_backend
+
+networks:
+  # The stack's backend network, owned by the main/development compose files.
+  aisc_backend:
+    external: true
+    name: aisc_backend
