@@ -21,7 +21,9 @@ name: aisc
 
 services:
   mock-targets:
-    image: python:3.12-slim
+    # python:3.12-slim is preferred, but Docker Hub's CDN has been flaky here;
+    # the astral uv python image is the same interpreter and pulls reliably.
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
     restart: unless-stopped
     command: python /app/server.py
     environment:
