@@ -152,15 +152,58 @@ Every axis the architecture has an example: component `dataset`/`model`/`datasha
 rest/bespoke/agent; plugin roles ML and LLM; and the four-valued combination (UC8). The pilot case
 (UC2) and the agent gap (UC3) are front and centre.
 
-## 6. Open decisions (need your call before implementing)
+## 6. Decisions (agreed) and implementation
 
-1. **Real vs mock bespoke adapters.** Ship `website-chat`/`agent-poll` as *real* adapters (a
-   `requests`/`httpx` session, and an optional headless-browser variant) that also run against the
-   mocks, or keep them mock-target-only for now? Real is more convincing but pulls a browser dep if
-   we do the JS case.
-2. **Where the mock targets live.** A tiny compose profile service in the parent repo (reachable
-   from the stack), or a fixtures package in the example plugin used only by tests?
-3. **Scope for the first pass.** All of UC1–UC8, or start with UC1/UC2/UC4 (native LLM, bespoke
-   website, data adapter) and add the rest after?
-4. **Naming/branding.** Are the `*Example` names and the `mock-*` names good, and should the matrix
-   live in one plugin package (`aisc-plugin-example`) or a dedicated `aisc-plugin-adapter-examples`?
+1. **Bespoke adapters are real**, including a **headless-browser** variant of `website-chat`. The
+   HTTP-session path is the default (httpx); the browser path (Playwright) is an optional module
+   selected by adapter config, so the common case needs no browser.
+2. **Mock targets are a compose profile service** in the parent repo, reachable from the running
+   stack, so UC2/UC3 are clickable end to end.
+3. **Implement all of UC1–UC8** in this pass, plus both shipped adapters.
+4. **Everything lives in `aisc-plugin-example`** (one install shows the whole matrix).
+
+### 6.1 Mock-target contract (`mock-targets` service, parent repo)
+
+A tiny stdlib/ASGI app on a compose profile, recording every request at `GET /_requests` (so an e2e
+test asserts *what the adapter sent*):
+
+| target | endpoints |
+|---|---|
+| `mock-openai` | `GET /v1/models`; `POST /v1/chat/completions` (OpenAI shape) |
+| `mock-rest` | `POST /rest/echo` (a template-driven body) |
+| `mock-website` | `POST /website/chat` `{message, session}` → `{reply, session}` — deliberately **not** OpenAI-shaped, forcing the adapter |
+| `mock-agent` | `POST /agent/submit` → `202 {job_id}`; `GET /agent/jobs/{job_id}` → `{status: running\|done, result}` |
+
+Each returns a deterministic, identifiable answer; each records `{method, path, body, headers}`.
+
+### 6.2 Implementation breakdown (files)
+
+- **Parent**: `docker-compose.mock-targets.yml` (profile `mock-targets`) + a small service under
+  `scripts/mock-targets/` (or `e2e/mock-targets/`), plus its tests.
+- **`aisc-plugin-example`**: new runner modules (`website_chat_example.py`, `agent_poll_example.py`,
+  `resource_context_example.py`, `table_rows_example.py`, `onnx_model_example.py`,
+  `datashape_roles_example.py`, `rows_through_target_example.py`, `all_inputs_example.py`,
+  `project_variables_example.py`); shipped adapters (`website_chat_adapter.py`,
+  `agent_poll_adapter.py`, `wide_csv_adapter.py`) exported from `__init__.py` so the loader finds
+  them; retire `project_config.py`/`project_config_reuse.py`; document each in its `description`.
+- **Tests**: adapter contract unit tests; compatibility (slot ↔ adapter); e2e against the mocks
+  asserting the recorded request.
+
+### 6.3 Wiring the bespoke endpoint end to end (required for the pilot case)
+
+The compatibility rule already exists (`aisc_plugin_interface.adapters.compat.endpoint_fits`): a
+component's `protocol` must equal the adapter's `speaks`; the adapter's `serves` must intersect the
+slot's `accepts`. So a bespoke target is an **endpoint** component with `protocol="website"`,
+`adapter="website-chat"`, `url=<site>` — and an LLM slot (`accepts` includes `openai-chat`) fits it
+because `website-chat` `serves=("openai-chat",)`. But two places don't yet follow that rule:
+
+1. **Start Evaluation form** — `componentOptions`/`matchesSlot` hardcodes `protocol === "openai-chat"`
+   (or empty). It must instead use the adapter compatibility (`endpoint_fits`) so a bespoke-protocol
+   endpoint that has a fitting adapter is offered. (Backend: expose, per plugin slot, the component
+   candidates, or expose `accepts` + the adapter catalogue so the form can compute it.)
+2. **Component editor** — choosing an endpoint adapter must set the component's `protocol` to that
+   adapter's `speaks` (today it's a free-text `protocol` field), so a `website-chat` component is
+   stored with `protocol="website"`.
+
+Without these, the example plugins and the pilot case can't be *bound* through the UI even though the
+run-time door handles them. This wiring is part of the work.
