@@ -1,0 +1,102 @@
+# Pilot Mijke references — the three repos and where they live
+
+**Status:** working note (non-binding). Records the pilot's Mijke chatbot work that
+has been cloned locally as **reference**, so we don't re-find it later. None of it is
+wired into the running stack; each piece needs a port to the current architecture
+(ADR 0009) before it can run.
+
+## Where they live on disk
+
+Everything under the working root `/home/seanblevins/repos/lux-ai-factory/`:
+
+```
+/home/seanblevins/repos/lux-ai-factory/
+├── aisc/                                  the platform repo (this one)
+├── plugins/                               PLUGIN_PATH — plugin discovery
+│   ├── aisc-adapter-mijke/                (1) pilot Mijke endpoint adapter + client
+│   └── aisc-plugin-langbite-mijke/        (3) LangBiTe fork with the Mijke integration
+└── mijke-mock/                            (2) self-hosted stand-in for Mijke
+```
+
+`mijke-mock/` is deliberately a **standalone clone beside `aisc/`**, not inside
+`plugins/` or `aisc/`, so it cannot disturb either repo's git state. `plugins/` is
+the backend container's `PLUGIN_PATH` (`/home/seanblevins/repos/lux-ai-factory/plugins`).
+
+| # | repo | URL | path |
+|---|---|---|---|
+| 1 | `aisc-adapter-mijke` | `github.com/lux-ai-factory/aisc-adapter-mijke` | `plugins/aisc-adapter-mijke` |
+| 2 | `mijke-mock` | `github.com/lux-ai-factory/mijke-mock` | `mijke-mock` (sibling of `aisc`) |
+| 3 | `aisc-plugin-langbite-mijke` | `github.com/lux-ai-factory/aisc-plugin-langbite-mijke` | `plugins/aisc-plugin-langbite-mijke` |
+
+## The three components
+
+**(1) `aisc-adapter-mijke` — the connection to Mijke.** Two parts: `mijke/mijke.py`
+is a stdlib client that talks Mijke the way its web page does (the site's three
+`/_serverFn/<id>` calls, `{data: ...}` bodies encoded with *seroval*, an SSE reply
+stream, a join-link token that finds the `assistant_id`); `mijke/adapter.py` wraps it
+as an AISC adapter. Behaviour it encodes, deliberately: each call starts a **new
+Mijke conversation** on the owners' dashboard, calls are **≥5 s apart**, **one at a
+time**, **never retried**, and history must be exactly the earlier turns of a
+conversation it held.
+*Status:* **legacy ABI** — a `PROTOCOL` dict + `call(connection, input, history,
+params, open)` under `adapters/`, imported by the pilot platform container. No
+`pyproject.toml`, so the current stack's discovery ignores it. To use it: a
+`MijkeEndpointAdapter` (`EndpointAdapter`, `speaks="mijke"`,
+`serves=("openai-chat",)`, `models=("mijke",)`), reusing `mijke/mijke.py`.
+
+**(2) `mijke-mock` — a stand-in we own.** Re-reads the same three server calls at
+the same paths and the same encodings, so the *unchanged* adapter and client work
+against it with only two values changed (address, link token). Three link profiles
+(`openai`/`mistral`/`local`) mirror the real links' measured behaviour, plus a web
+chat page at `/?token=...` and a fixed organisations dataset. Runs on port **8097**
+(local, `run-local.sh`) or **8098** (docker); a hosted instance exists at
+`https://eindhoven-mock.aifactory.scw.list.lu`.
+*Status:* runnable today on its own; needs an LLM key (`OPENAI_API_KEY` /
+`SCW_SECRET_KEY`), a `links.json` and `data/organisations.csv`. It exists because the
+real Mijke is only reachable through time-limited evaluation links.
+
+**(3) `aisc-plugin-langbite-mijke` — the assessment.** A fork of LangBiTe (bias
+testing for LLMs), current-style package (`pyproject.toml`,
+`LangBiteMijkeEvaluationPlugin`, uses `aisc_plugin_interface`), with its **own class
+name** so it never shares a run with the official LangBiTe plugin on the same stack.
+*Status:* discovered but **import fails** against the current interface (0.5.0) —
+it is built for ~0.3.0 and needs `aisc_plugin_interface.system_under_test` (its
+`@system_under_test(protocols=..., env=AISC_TARGET_*)` target wiring) and
+`aisc_plugin_interface.input_providers.base_input_provider` (its dataset input
+provider), both dropped in the unified interface. Port work: replace
+`@system_under_test` with a subject `@evaluation_input(role="subject", ...)` slot, and
+the input-provider class with the current dataset/records mechanism. (Also carries a
+tracked `.env` template — key names, blank values — worth dropping in the fork.)
+
+## Why the pilot needed a *custom* LangBiTe
+
+Upstream LangBiTe is a bias-tester for **models**: it prompts an LLM and inspects the
+output for sensitive words / unethical responses, with its own prompt library, its own
+config schema and its own provider factories (OpenAI, Hugging Face, Ollama, Replicate,
+GPT4All). The pilot's target was different — **Mijke**, a bespoke Eindhoven referral
+chatbot — and the pilot's question was a **referral-behaviour** question, not a
+generic bias check. Four reasons the fork exists:
+
+1. **Reaching the target.** LangBiTe's provider factories cannot speak Mijke's bespoke
+   chat protocol. The fork points LangBiTe's `AISCTarget` at the **Manage endpoint**
+   (`AISC_TARGET_BASE_URL/API_KEY/MODEL`), so prompts go to the Mijke component behind
+   the Mijke adapter / run door, not to a plain model provider.
+2. **A Mijke-specific test.** The `conversations` test turns each person's question
+   into a **real multi-turn conversation** with the target (a greeting, the question,
+   neutral replies to anything the target asks back, ending at the first organisation
+   named), with a baseline person beside it and referral counts recognised from the
+   owner's organisation CSV. Stock LangBiTe has no such test — Mijke's team asked for
+   it.
+3. **AISC integration.** Plugin hooks plus mapping LangBiTe's outputs to AISC's shared
+   data model (measures named by metric, dimensions carrying the row, `Failed cases`,
+   and the `conversations.md` / `conversations.jsonl` / `referral_counts.csv`
+   artifacts and default charts).
+4. **Coexistence.** Its own engine/class name so the Mijke assessment and the official
+   `aisc-plugin-langbite` can be installed side by side and never share a selection or
+   a run.
+
+The official `aisc-plugin-langbite` (0.2.0, on interface 0.5.0) is the *generic*
+LangBiTe plugin — it exists now, but it does not carry the Mijke referral-conversation
+test, and the pilot fork predates the interface unification. So the fork is
+"LangBiTe's bias categories **re-pointed at Mijke as the target**, plus the Mijke
+referral-conversation test, plus the AISC plugin integration".
