@@ -100,3 +100,34 @@ LangBiTe plugin — it exists now, but it does not carry the Mijke referral-conv
 test, and the pilot fork predates the interface unification. So the fork is
 "LangBiTe's bias categories **re-pointed at Mijke as the target**, plus the Mijke
 referral-conversation test, plus the AISC plugin integration".
+
+## Can the standard LangBiTe plugin + a Mijke adapter replace the fork?
+
+**Partly — and it splits cleanly along the adapter boundary.**
+
+- **Bias categories: yes.** The official `aisc-plugin-langbite` reaches its target
+  through an ordinary subject slot (`@evaluation_input(name="target",
+  input_type=InputType.LLM, role="subject")`). Give it a component whose adapter is a
+  Mijke `EndpointAdapter` (`serves=("openai-chat",)`) and its prompts go door → Mijke →
+  back unchanged. That is exactly the architecture's intent — the plugin never changes,
+  the adapter translates. **No fork for this.**
+- **The referral-conversation test: no.** An adapter translates transport; it cannot
+  add a test. The pilot's distinguishing piece — `conversations` (greeting + question +
+  neutral replies, stop at the first organisation named, a baseline person,
+  `referral_counts.csv`, `conversations.md/jsonl`) — is plugin logic, as are the inputs
+  (prompts TSV, organisations CSV, settings-from-file). These still need a Mijke plugin.
+
+So on the current branch the fork **collapses to just the conversation/referral test**
+plus its measures/artifacts: its transport hacks (`@system_under_test` wiring) and its
+custom input providers are replaced by the subject slot and the adapter/dataset
+mechanisms, and a ported Mijke plugin would be small and on the current interface.
+
+Caveats for the adapter route — Mijke's quirks belong in the **adapter**:
+- **Pacing / serialization**: ≥5 s between calls, one at a time, never retried. LangBiTe
+  fires many prompts, so the adapter must pace them.
+- **History**: the adapter only continues a conversation it originated. LangBiTe's fixed
+  `histories.json` sent before every prompt is *not* such a conversation → use no history
+  (each prompt = its own new Mijke conversation).
+- **Slowness / tokens**: replies can take ~60 s and link tokens are time-limited; the
+  pilot's run was ~20 min per back-end per category.
+- The Mijke adapter still has to be ported to the `EndpointAdapter` ABI first.
