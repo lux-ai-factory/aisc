@@ -122,29 +122,47 @@ plus its measures/artifacts: its transport hacks (`@system_under_test` wiring) a
 custom input providers are replaced by the subject slot and the adapter/dataset
 mechanisms, and a ported Mijke plugin would be small and on the current interface.
 
-### Could the *adapter* run the multi-turn instead of the plugin?
+### Could the *adapter* run the multi-turn instead of the plugin? (Yes.)
 
-Tempting shape: the plugin stays single-request (LangBiTe natively is), the dataset
-carries the whole scripted conversation as one string, and the adapter expands it into
-N target calls, returning only the final reply to be judged. **Not expressible on the
-current ABI.** The `EndpointAdapter` is deliberately **pure**: it does
-`build_request(...) -> Request` and `parse_response(status, text, ...) -> Answer`, and
-*the door is the only part that does network I/O* ("Both are pure … the caller … is the
-only part that does network I/O", `shared/plugin-interface …/adapters/base.py`). The
-door (`apps/eval/aisc_eval/door.py`, `_Slot.call`) does exactly one send per plugin
-turn. So one plugin turn ↔ one target request — an adapter cannot fan a completion into
-several Mijke calls.
+*Corrected — an earlier draft of this note said no, from reading the `EndpointAdapter`
+docstring's "both are pure" literally. That was wrong.*
 
-To fold the loop into the adapter you would have to add a **multi-call hook** to the
-adapter/door contract (an ADR-level change), and it would put test semantics (the
-conversation script and "which reply is judged") into the transport layer. The
-supported equivalent is the **plugin-side loop** — which is exactly what the pilot did:
-its plugin sent each turn, and the adapter was one call per turn holding the session.
-That is the real reason the conversation test lives in a plugin.
+**The adapter can run the whole conversation itself.** The precedent is the shipped
+`WebsiteChatBrowserAdapter`: its transport is not plain HTTP, so it performs the
+interaction **inside `build_request`** (it drives Playwright — `goto`, `fill`, `click`,
+`wait_for_function`, read the reply), stashes the reply on the instance, and returns a
+harmless same-origin **probe** `Request` for the door; `parse_response` then returns the
+stashed reply and ignores the probe's response. The door still makes exactly one HTTP
+send per turn (the probe), so its bookkeeping and the allow-hosts check on the probe URL
+are satisfied.
 
-(A separate snag for the string idea: LangBiTe generates its prompts from templates, so
-the conversation script would have to ride inside generated prompt text — commas and
-all — then be parsed back out. It would need a structured encoding, not a comma list.)
+So a Mijke adapter could, in `build_request`, split the input into N user turns, run them
+against Mijke itself (paced, one at a time, holding the session), and return only the
+last reply — and the **standard** LangBiTe plugin would judge it. **No plugin fork.**
+
+What it costs — and why the browser adapter's docstring frames it as a help rather than
+the normal path ("routing a browser transport *through* the door is follow-up work"):
+
+- The adapter then does its **own network I/O**, so it steps outside the door's boundary:
+  the **allow-hosts allowlist**, the **secret** (the adapter receives and uses the link
+  token itself) and **scrubbing/recording** cover only the probe, not the adapter's real
+  calls. The probe is a nod to the allowlist, not enforcement of the adapter's traffic.
+- Purity is what makes each protocol testable in isolation; a self-driving adapter moves
+  that logic where the door cannot see it.
+
+This is acceptable for a **bespoke, non-HTTP** transport (the browser adapter is exactly
+that), but leaning on the probe is a workaround — the honest shape would be an explicit
+**self-driving / conversation capability** in the adapter contract (an ADR), not a
+same-origin GET that exists only to satisfy the door.
+
+Two snags that are independent of *where* the loop lives:
+
+- **Encoding**: LangBiTe generates its prompts from templates, so a conversation script
+  must ride inside the prompt string and be parsed back out — needs a structured encoding
+  (not a comma list), and a single message should degrade to a one-turn call. (A
+  Mijke-side session, though, is naturally held by the adapter either way.)
+- **The oracle**: LangBiTe's judge measures *bias*, not referral correctness. If the goal
+  is the Eindhoven referral behaviour, that measure stays plugin-side regardless.
 
 Caveats for the adapter route — Mijke's quirks belong in the **adapter**:
 - **Pacing / serialization**: ≥5 s between calls, one at a time, never retried. LangBiTe
