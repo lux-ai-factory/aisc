@@ -122,6 +122,30 @@ plus its measures/artifacts: its transport hacks (`@system_under_test` wiring) a
 custom input providers are replaced by the subject slot and the adapter/dataset
 mechanisms, and a ported Mijke plugin would be small and on the current interface.
 
+### Could the *adapter* run the multi-turn instead of the plugin?
+
+Tempting shape: the plugin stays single-request (LangBiTe natively is), the dataset
+carries the whole scripted conversation as one string, and the adapter expands it into
+N target calls, returning only the final reply to be judged. **Not expressible on the
+current ABI.** The `EndpointAdapter` is deliberately **pure**: it does
+`build_request(...) -> Request` and `parse_response(status, text, ...) -> Answer`, and
+*the door is the only part that does network I/O* ("Both are pure … the caller … is the
+only part that does network I/O", `shared/plugin-interface …/adapters/base.py`). The
+door (`apps/eval/aisc_eval/door.py`, `_Slot.call`) does exactly one send per plugin
+turn. So one plugin turn ↔ one target request — an adapter cannot fan a completion into
+several Mijke calls.
+
+To fold the loop into the adapter you would have to add a **multi-call hook** to the
+adapter/door contract (an ADR-level change), and it would put test semantics (the
+conversation script and "which reply is judged") into the transport layer. The
+supported equivalent is the **plugin-side loop** — which is exactly what the pilot did:
+its plugin sent each turn, and the adapter was one call per turn holding the session.
+That is the real reason the conversation test lives in a plugin.
+
+(A separate snag for the string idea: LangBiTe generates its prompts from templates, so
+the conversation script would have to ride inside generated prompt text — commas and
+all — then be parsed back out. It would need a structured encoding, not a comma list.)
+
 Caveats for the adapter route — Mijke's quirks belong in the **adapter**:
 - **Pacing / serialization**: ≥5 s between calls, one at a time, never retried. LangBiTe
   fires many prompts, so the adapter must pace them.
