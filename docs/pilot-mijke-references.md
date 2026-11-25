@@ -143,17 +143,27 @@ last reply — and the **standard** LangBiTe plugin would judge it. **No plugin 
 What it costs — and why the browser adapter's docstring frames it as a help rather than
 the normal path ("routing a browser transport *through* the door is follow-up work"):
 
-- The adapter then does its **own network I/O**, so it steps outside the door's boundary:
-  the **allow-hosts allowlist**, the **secret** (the adapter receives and uses the link
-  token itself) and **scrubbing/recording** cover only the probe, not the adapter's real
-  calls. The probe is a nod to the allowlist, not enforcement of the adapter's traffic.
-- Purity is what makes each protocol testable in isolation; a self-driving adapter moves
-  that logic where the door cannot see it.
+- The adapter does its **own network I/O**, so the door's **allow-hosts allowlist**,
+  **scrubbing** and **call provenance** cover only the probe, not the adapter's real
+  calls. This is **not** a trust problem: adapters (like plugins) are **trusted code**
+  (component-adapter-plan D-18 — "we write and control them, so the design adds no
+  sandboxing, trust warnings or review gates"), and the allowlist is kept "for
+  uniformity", not as a boundary that adapter code must live inside. The only real
+  effect is that the probe makes the guard *optional* instead of automatic.
+- The **secret is not a cost.** The door passes the target's `Secret` to `build_request`
+  by design, and I2 withholds the key from the **plugin**, not from the adapter — the
+  plugin gets a door URL plus a run token (D-16). An adapter using the link token itself
+  is exactly the intended arrangement ("the adapter is the door"): it holds the key, the
+  plugin does not.
+- Purity makes each protocol testable in isolation; a self-driving adapter moves that
+  logic where the door cannot see it.
 
-This is acceptable for a **bespoke, non-HTTP** transport (the browser adapter is exactly
-that), but leaning on the probe is a workaround — the honest shape would be an explicit
-**self-driving / conversation capability** in the adapter contract (an ADR), not a
-same-origin GET that exists only to satisfy the door.
+So the probe is a **workaround for a missing contract feature**, not a misuse. What an
+adapter genuinely needs is the ability to implement *any* protocol in code — REST, gRPC,
+MQTT, a Playwright-driven DOM, Mijke's server-function stream — and satisfy only the
+input/output contract, without faking an HTTP call for the door to send. That is an
+explicit **self-driving capability** in the adapter contract (an ADR), not a same-origin
+GET that exists only to satisfy the door.
 
 Two snags that are independent of *where* the loop lives:
 
