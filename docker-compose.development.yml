@@ -114,6 +114,11 @@ services:
       PACKAGE_REGISTRY_INDEX: ${PACKAGE_REGISTRY_INDEX}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      # Trust an endpoint behind a private/self-signed CA. Set AISC_CA_BUNDLE (host
+      # path to a PEM bundle = system roots + your CA) and AISC_CA_BUNDLE_IN_CONTAINER
+      # in env.development; empty → the run keeps its default trust store.
+      # See docs/appendices/security.md#tls-and-private-cas.
+      SSL_CERT_FILE: ${AISC_CA_BUNDLE_IN_CONTAINER:-}
     depends_on:
       - aisc-backend
       - rabbitmq
@@ -123,6 +128,8 @@ services:
     volumes:
       - ${PLUGIN_PATH}:/app/plugins:z
       - ./shared:/app/shared:z
+      # The CA bundle when set; /dev/null (empty, harmless) otherwise.
+      - ${AISC_CA_BUNDLE:-/dev/null}:${AISC_CA_BUNDLE_IN_CONTAINER:-/dev/null}:ro
     command: >
       sh -c "uv pip install --no-deps -e /app/shared/plugin-manager -e /app/shared/plugin-interface 
       && celery -A aisc_eval.celery_worker worker --loglevel=debug"
