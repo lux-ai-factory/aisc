@@ -15,7 +15,7 @@ instead of one, e.g.
 
 so a plugin can take an **ensemble of judges**, several **generators**, or **multiple
 targets** — instead of `judge`, `judge2`, `judge3`, … (which is exactly the pain the
-`EndpointFanoutExample` hit).
+`LlmExample` hit).
 
 ## Why it fits the architecture
 
@@ -59,5 +59,5 @@ encoding; the OpenAI SDK builds `{base_url}/chat/completions` from the given URL
 
 ## Reference example if built
 
-Rework `EndpointFanoutExample` to `target` (singular) + `judges: many` (min 1) — the
+Rework `LlmExample` to `target` (singular) + `judges: many` (min 1) — the
 same plugin becomes the list-input reference.
