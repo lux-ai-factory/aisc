@@ -107,6 +107,14 @@ evaluation worker.
 > **Note:** `docker-compose.development.yml` installs `plugin-interface` and
 > `plugin-manager` from the local `shared/` folder.
 
+> **Reaching a target from a run.** A component URL is opened from the run's
+> **worker**, not your browser. Another container is its service name
+> (`http://dev-targets:8090`); a service on your host is
+> `http://host.docker.internal:<port>`; a private/LAN host must be listed under
+> *Allowed internal hosts*; a public host needs nothing. A plugin's **own tool
+> calls** bypass the door but share the same addressing. See
+> [Security § Where a target lives](appendices/security.md#where-a-target-lives-addressing).
+
 ---
 
 ## Developing the core apps
