@@ -128,7 +128,7 @@ mechanisms, and a ported Mijke plugin would be small and on the current interfac
 docstring's "both are pure" literally. That was wrong.*
 
 **The adapter can run the whole conversation itself.** The precedent is the shipped
-`WebsiteChatBrowserAdapter`: its transport is not plain HTTP, so it performs the
+`DevTargetsChatAdapter`: its transport is not plain HTTP, so it performs the
 interaction **inside `build_request`** (it drives Playwright — `goto`, `fill`, `click`,
 `wait_for_function`, read the reply), stashes the reply on the instance, and returns a
 harmless same-origin **probe** `Request` for the door; `parse_response` then returns the

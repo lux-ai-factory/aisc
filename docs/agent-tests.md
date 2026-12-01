@@ -22,7 +22,7 @@ loop, its tools, and its effects live.**
 | inference | remote API | remote API (same) |
 
 Both are fed by **adapters**, so the plugin stays an ordinary `openai-chat` caller
-and the transport (OpenAI, `rest`, `oip`, `a2a`, `website-chat-browser`,
+and the transport (OpenAI, `rest`, `oip`, `a2a`, `dev-targets-chat`,
 `agent-poll`, a custom adapter) is the adapter's concern.
 
 ## Remote agents (we have this)
