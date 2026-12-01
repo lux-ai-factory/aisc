@@ -39,6 +39,25 @@ Who may do what, where the secrets are, and the limits of what AISC protects.
   secrets.
 - **Superset's cache** is on a network of its own, because Superset unpickles what it reads from it.
 
+### Where a target lives (addressing)
+
+A component's URL is opened **from the run's worker (the door)**, not from your browser and not from
+the host. So the same hostname means different things in different places:
+
+| the target runs… | address to use | notes |
+|---|---|---|
+| on the run itself (the door, a plugin helper) | `127.0.0.1` / `localhost` | **never a target** — the door refuses loopback |
+| in another container (the compose network) | the **service name**, e.g. `http://dev-targets:8090` | an *internal* host → allow it for the project |
+| on the **host machine** | `http://host.docker.internal:<port>` (on Linux add `extra_hosts: ["host.docker.internal:host-gateway"]` to the worker) | an *internal* host → allow it for the project |
+| on the public internet | the URL | no allowlisting needed |
+
+`localhost` inside a run is the **container**, so it never reaches a service on the host — use
+`host.docker.internal`. Private, LAN and host addresses are **internal**: the door refuses them until
+the project lists them (Manage → **Allowed internal hosts**); loopback, cloud-metadata addresses and
+the stack's own service names can **never** be allowed. (A plugin's *own* tool calls are not the
+assessed system and do not go through the door, so they are not subject to this list — but the same
+addressing applies inside the run.)
+
 ## TLS and private CAs
 
 - **Public endpoints need nothing.** OpenAI, OpenRouter and the like present publicly-trusted certificates; the
