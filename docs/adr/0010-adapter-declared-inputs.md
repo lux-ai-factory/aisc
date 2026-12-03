@@ -47,8 +47,11 @@ speaks, not of the adapter's stored configuration.
      declaration never silently drops a field. `config_schema()` is unchanged (it remains the
      validator and the runtime contract).
 2. **Built-in adapters declare their inputs explicitly**, exactly like custom ones:
-   openai/oip → `url`, `secret`, `model`; rest adds `path`, `method`, `body_template`,
+   openai → `url`, `secret`, `model`; rest adds `path`, `method`, `body_template`,
    `response_path`; a2a adds `path`, `protocol_version`. There is one mechanism for both (I3).
+   *Amended by [ADR 0011](0011-trim-the-standard-adapter-library.md): the standard library is
+   trimmed to data `csv/tsv/parquet/onnx` + endpoint `openai/a2a/rest`; `oip` is now a custom
+   adapter in `aisc-plugin-example`.*
 3. **Run-time options are declared by the face, not the adapter.** A `Face` (in
    `aisc_plugin_interface.adapters.faces`) declares `Face.parameters` — the per-run options its
    protocol carries (`openai-chat` → `model`; `agent` → `message_id`). The Start Evaluation page

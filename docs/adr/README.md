@@ -38,6 +38,10 @@ or breaks an invariant does.
   adapter declares its own form (`Adapter.inputs()` / `AdapterInput`, inferred from `Config` by default);
   a face declares its run-time parameters (`Face.parameters`); `url`/`secret` stay the component column /
   secret store (ADR 0009 decision 1 preserved) and presets retire to adapter aliases.
+- [0011 — Trim the standard adapter library](0011-trim-the-standard-adapter-library.md): the standard
+  library is data `csv/tsv/parquet/onnx` + endpoint `openai/a2a/rest`; `oip`, `agent-poll` and
+  `dev-targets-chat` are custom examples in `aisc-plugin-example`; a raw `file` slot is a core
+  passthrough; the `model-api` preset is removed. Amends ADR 0009 decision 2 and ADR 0010 decision 2.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
