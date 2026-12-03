@@ -34,6 +34,10 @@ or breaks an invariant does.
 - [0009 — Components, adapters and the run door](0009-components-adapters-and-the-run-door.md): one
   component model (`Connection`/`Helper`/`RunBinding` fold into `AIComponent`), one adapter mechanism in
   `aisc_plugin_interface.adapters`, and the I2 run door brought forward for endpoint inputs.
+- [0010 — Adapter-declared input forms and face run-time options](0010-adapter-declared-inputs.md): an
+  adapter declares its own form (`Adapter.inputs()` / `AdapterInput`, inferred from `Config` by default);
+  a face declares its run-time parameters (`Face.parameters`); `url`/`secret` stay the component column /
+  secret store (ADR 0009 decision 1 preserved) and presets retire to adapter aliases.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
