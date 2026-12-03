@@ -55,10 +55,15 @@ speaks, not of the adapter's stored configuration.
    renders a bound slot's face parameters; the adapter's **component config** supplies the default
    (a config field named like a face parameter seeds it). Secrets and url are component-only, never
    run-time. `FACES` maps an id to a `Face` that is still iterable as
-   `(parse_request, render_response)`, so the run door is unchanged.
+   `(parse_request, render_response)`, so the run door is unchanged. The webapp reads the face
+   catalogue from a new `GET /faces` (the face counterpart of `GET /adapters`); a slot's face is the
+   accepted protocol it declares (`accepts`, e.g. `openai-chat`).
 4. **Presets retire to adapter aliases.** `llm` → adapter `openai`, `agent` → `a2a`,
    `model-api` → `oip`; the preset remains a starting point (ADR 0009 D-10), not a mode. The
-   `llm/agent/model-api` component kinds collapse to "endpoint + a preset adapter choice".
+   `llm/agent/model-api` component kinds collapse to "endpoint + a preset adapter choice": the
+   webapp keeps the shortcut, selects the alias adapter, and submits the endpoint payload plus the
+   `preset` id, so `apply_preset` still translates it to the adapter's inputs and existing components
+   keep their stored preset.
 5. **plugin-manager exposes `inputs` in the adapter manifest** beside `config_schema`, for builtin
    and plugin-shipped adapters alike, so the webapp (a later phase) generates the form from the
    declaration and falls back to `config_schema` when `inputs` is absent.
