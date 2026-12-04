@@ -45,6 +45,10 @@ or breaks an invariant does.
 - [0012 — Drop the `resource` component type](0012-drop-resource-component-type.md): `resource` is
   removed from `AIComponentType`; a remote model/dataset reference is a data-adapter concern (the
   plugin-shipped `remote` adapter reads `hf`/`url`). The plugin `InputType.RESOURCE` value type stays.
+- [0013 — A data component has an origin and a format adapter](0013-data-component-origin-and-format-adapter.md):
+  `AIComponent.source` (`upload`|`url`) unifies a data component's remote origin with an endpoint's
+  `url`+`secret_key`; the worker **materialises** the origin and the **one** format adapter reads the
+  file. Amends ADR 0012 decision 2 and ADR 0011 (no adapter chaining; the `remote` adapter is removed).
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
