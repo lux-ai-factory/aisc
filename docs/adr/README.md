@@ -42,6 +42,9 @@ or breaks an invariant does.
   library is data `csv/tsv/parquet/onnx` + endpoint `openai/a2a/rest`; `oip`, `agent-poll` and
   `dev-targets-chat` are custom examples in `aisc-plugin-example`; a raw `file` slot is a core
   passthrough; the `model-api` preset is removed. Amends ADR 0009 decision 2 and ADR 0010 decision 2.
+- [0012 — Drop the `resource` component type](0012-drop-resource-component-type.md): `resource` is
+  removed from `AIComponentType`; a remote model/dataset reference is a data-adapter concern (the
+  plugin-shipped `remote` adapter reads `hf`/`url`). The plugin `InputType.RESOURCE` value type stays.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
