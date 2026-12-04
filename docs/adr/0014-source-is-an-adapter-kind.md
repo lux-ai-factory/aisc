@@ -27,12 +27,20 @@ separate "source plugin system" was rejected: the platform already has one adapt
 3. **A data component composes a source and a reader.** `AIComponent.source` is a **source-adapter id**
    (default `upload`); `source_config` is its descriptor (JSON); `adapter` is the optional **reader**
    override; `format` is the real format; `secret_key` is the token. The **reader is auto-picked** from
-   the installed data adapters by `format` (overridable) — the existing format→adapter rule.
-4. **`get_evaluation_inputs`** passes the source id, `source_config`, the source adapter's
+   the installed data adapters by `format` (overridable) — the existing format→adapter rule. The webapp
+   derives the format from the descriptor's filename/URL and auto-selects the reader; the manual Format
+   and reader selects live under an **Advanced** disclosure (the ambiguous case).
+4. **`SourceAdapter.url_for(descriptor) -> str | None`** is an optional, UI-only hook: the direct file
+   URL when the source maps to one (`http` → its `url`; a plugin source → e.g. the Hub `resolve` URL),
+   else `None` (`upload`). The backend endpoint `POST /projects/{pid}/sources/validate` resolves the
+   source adapter (builtin, then shipped), calls `url_for`, and does an `httpx.head` with the token
+   decrypted only there, returning `{exists, status, format, error}`. The webapp calls it on blur and
+   shows a check/error. The token is never logged, returned, or stored (I2/I7); `url_for` never fetches.
+5. **`get_evaluation_inputs`** passes the source id, `source_config`, the source adapter's
    module/class (for a plugin-shipped source) and the encrypted token; the worker's
    `references.materialise` resolves the source adapter (builtin first, then shipped), decrypts the
    token at the point of use, and calls `fetch`. The reader then runs unchanged.
-5. **`slot_fit` / `compat.data_fits` / `resolve_data_adapter` are unchanged** (reader chosen by
+6. **`slot_fit` / `compat.data_fits` / `resolve_data_adapter` are unchanged** (reader chosen by
    `format`; the source is orthogonal). `/adapters` exposes the source kind (the plugin-manager emits
    `kind="source"`).
 
