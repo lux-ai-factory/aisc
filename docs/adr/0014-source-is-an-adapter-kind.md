@@ -19,8 +19,8 @@ separate "source plugin system" was rejected: the platform already has one adapt
 1. **A source is a third adapter kind.** `SourceAdapter` (in
    `aisc_plugin_interface.adapters.source`) has `id`/`label`, a pydantic `Config` (the descriptor), the
    `Inputs`/`inputs()` form (reusing `AdapterInput`/`InputWidget`/`InputTarget`, so the existing webapp
-   widget registry renders it), and `fetch(descriptor, secret) -> bytes | Path`. It is discovered,
-   catalogued and loaded exactly like a data/endpoint adapter — **no second adapter system**.
+   widget registry renders it), and `fetch(descriptor, secret, *, context=None) -> bytes | Path`. It is
+   discovered, catalogued and loaded exactly like a data/endpoint adapter — **no second adapter system**.
 2. **Built-in sources:** `upload` (the platform-stored artifact; its bytes are dispatched, so the
    worker resolves it without `fetch`) and `http` (the old `url` origin: a download with an optional
    bearer token). A plugin may ship more (e.g. a sibling `huggingface` source using `hf_hub_download`).
@@ -30,12 +30,17 @@ separate "source plugin system" was rejected: the platform already has one adapt
    the installed data adapters by `format` (overridable) — the existing format→adapter rule. The webapp
    derives the format from the descriptor's filename/URL and auto-selects the reader; the manual Format
    and reader selects live under an **Advanced** disclosure (the ambiguous case).
-4. **`SourceAdapter.url_for(descriptor) -> str | None`** is an optional, UI-only hook: the direct file
+4. **`SourceAdapter.url_for(descriptor, *, context=None) -> str | None`** is an optional, UI-only hook: the direct file
    URL when the source maps to one (`http` → its `url`; a plugin source → e.g. the Hub `resolve` URL),
    else `None` (`upload`). The backend endpoint `POST /projects/{pid}/sources/validate` resolves the
    source adapter (builtin, then shipped), calls `url_for`, and does an `httpx.head` with the token
    decrypted only there, returning `{exists, status, format, error}`. The webapp calls it on blur and
    shows a check/error. The token is never logged, returned, or stored (I2/I7); `url_for` never fetches.
+   Both hooks take a keyword **`context: SourceContext | None`** (default `None`): the component's
+   **Type** (`dataset`/`model`) and format, so a source that maps to a namespaced location (e.g. Hugging
+   Face's `datasets/…`) builds the right target. The Type is context, never a source field; the built-in
+   sources ignore it. The worker passes it in `references.materialise` (and the datashape path), the
+   backend validate endpoint passes it to `url_for`.
 5. **`get_evaluation_inputs`** passes the source id, `source_config`, the source adapter's
    module/class (for a plugin-shipped source) and the encrypted token; the worker's
    `references.materialise` resolves the source adapter (builtin first, then shipped), decrypts the
