@@ -49,6 +49,10 @@ or breaks an invariant does.
   `AIComponent.source` (`upload`|`url`) unifies a data component's remote origin with an endpoint's
   `url`+`secret_key`; the worker **materialises** the origin and the **one** format adapter reads the
   file. Amends ADR 0012 decision 2 and ADR 0011 (no adapter chaining; the `remote` adapter is removed).
+- [0014 — A source is an adapter kind](0014-source-is-an-adapter-kind.md): a data component composes a
+  **source** (origin: `upload`/`http`/plugin-shipped, an adapter kind) and a **reader** (format
+  adapter); the worker materialises the source then the reader runs. Amends ADR 0013's fixed
+  `{upload, url}`; no second adapter system.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
