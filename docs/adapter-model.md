@@ -84,8 +84,8 @@ user-entered source field. The built-in `upload`/`http`/`url` sources ignore it.
 ## Where this lives in code
 
 - ABI + built-ins: `shared/plugin-interface/src/aisc_plugin_interface/adapters/`
-  (`source.py` — `upload`/`http` yield bytes, `url` yields an address — `data/`, `endpoint/`,
-  `base.py`, `compat.py`).
+  (`source/` — `upload`/`http` yield bytes, `url` yields an address — `data/`, `endpoint/`,
+  `base.py` (the adapter bases), `compat.py`).
 - Catalogue: `shared/plugin-manager` emits each adapter once with its **`roles`**
   (`["source","reader"]`, `["endpoint"]`, …), a source's **`yields`** (`"bytes"`/`"address"`) and `kind`
   (the primary kind, for back-compat). An adapter that subclasses several bases (e.g. `SourceAdapter` +
