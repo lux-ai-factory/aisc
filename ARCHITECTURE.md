@@ -294,26 +294,30 @@ pickle-backed cache must not be writable by evaluation plugins. Container count 
 
 ---
 
-## Scoped model note: the adapter model (one ABI, three roles)
+## Scoped model note: the adapter model (one ABI, two columns)
 
 > This is a **model note**, not a new numbered `I<n>` invariant and not a waiver of any rule above. It
-> records the model the adapter decisions (ADR 0009–0015) converged on, so reviews can point at it.
+> records the model the adapter decisions (ADR 0009–0016) converged on, so reviews can point at it.
 
 The **adapter ABI** is the **one** pluggable extension point, with three **roles**:
 
-- **`source`** — fetches the bytes (an *origin*);
+- **`source`** — fetches the bytes / holds a live address (an *origin*);
 - **`reader`** (the `data` kind) — parses bytes (a *file format*);
-- **`endpoint`** — talks to a live service.
+- **`endpoint`** (shown to users as a **translator**) — talks to a live service.
 
-A **data component composes a source + a reader**: origin and format are **orthogonal**, the reader is
-chosen by the **file format** (auto-picked; overridable) and the source by the component's **origin**.
-The worker always **materialises** the source to bytes, then the reader runs — an **upload is just
-another origin**. A source may be passed the component's **Type as context** (never a user field), there
-is **no adapter chaining** (the component composes them), and **adapters are not plugins** (an
-evaluation plugin may *ship* adapters). Endpoints are live behind the run door and data is materialised
-once; a source's secret stays at the point of use (I2/I7).
+A **component composes a source + a facet**: the facet is a **reader** (bytes → data) or a
+**translator** (a live address → an endpoint). Origin and format are **orthogonal**; the reader is
+chosen by the **file format** (auto-picked; overridable), the translator by the target protocol, and the
+source by the **origin**. The **facet's kind derives the component's type** (a reader's `produces` →
+dataset/model; a translator → endpoint), and the stored `component_type` is kept for slot-fit. The
+worker always **materialises** the source to bytes, then the reader runs — an **upload is just another
+origin**. A source may be passed the component's **Type as context** (never a user field), there is **no
+adapter chaining** (the component composes them), and **adapters are not plugins** (an evaluation plugin
+may *ship* adapters). A translator is live behind the run door; data is materialised once; a secret
+stays at the point of use (I2/I7).
 
-See [ADR 0015](docs/adr/0015-the-adapter-model.md) and [`docs/adapter-model.md`](docs/adapter-model.md).
+See [ADR 0016](docs/adr/0016-two-columns-source-and-facet.md),
+[ADR 0015](docs/adr/0015-the-adapter-model.md) and [`docs/adapter-model.md`](docs/adapter-model.md).
 
 ---
 

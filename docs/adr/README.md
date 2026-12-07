@@ -58,6 +58,12 @@ or breaks an invariant does.
   origin); an upload is just an origin; component context is passed, not a source field; no chaining;
   adapters are not plugins; secrets stay at the point of use. Consolidates ADRs 0009/0011/0012/0013/0014
   as a reference ([`docs/adapter-model.md`](../adapter-model.md)); no invariant waived.
+- [0016 — The two-column model](0016-two-columns-source-and-facet.md): a component composes a **source
+  + a facet**; the facet is a **reader** (bytes → data) or a **translator** (a live address → endpoint);
+  the facet kind **derives** the component type (reader `produces` → dataset/model; translator →
+  endpoint), while the stored `component_type` is kept for slot-fit. The endpoint facet is shown to
+  users as **Translator** while the code kind stays `endpoint`. Generalizes ADR 0015; no invariant
+  waived.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
