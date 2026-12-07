@@ -64,6 +64,12 @@ or breaks an invariant does.
   endpoint), while the stored `component_type` is kept for slot-fit. The endpoint facet is shown to
   users as **Translator** while the code kind stays `endpoint`. Generalizes ADR 0015; no invariant
   waived.
+- [0017 — An endpoint is an address source + a translator](0017-an-endpoint-is-an-address-source-and-a-translator.md):
+  a source `yields` **bytes** (a reader) or an **address** (a translator); the built-in **`url`**
+  address source declares the target url/secret; the endpoint adapters **drop** their `url`/`secret`
+  inputs (amending ADR 0010) and keep only protocol/config. The endpoint's address is stored on the
+  source (`source="url"`, `source_config={"url": …}`; `url` mirrored). Makes the two columns symmetric
+  with data. No invariant waived.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
