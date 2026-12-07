@@ -82,7 +82,10 @@ user-entered source field. The built-in `upload`/`http` sources ignore it.
 
 - ABI + built-ins: `shared/plugin-interface/src/aisc_plugin_interface/adapters/`
   (`source.py`, `data/`, `endpoint/`, `base.py`, `compat.py`).
-- Catalogue: `shared/plugin-manager` emits each adapter with its `kind` (`source`/`data`/`endpoint`).
+- Catalogue: `shared/plugin-manager` emits each adapter once with its **`roles`**
+  (`["source","reader"]`, `["endpoint"]`, …) and `kind` (the primary kind, for back-compat). An
+  adapter that subclasses several bases (e.g. `SourceAdapter` + `DataAdapter`) reports every role and
+  is discovered **once**; `adapter_roles()` in the interface derives the set.
 - Backend: `AIComponent.source` (a source-adapter id), `source_config`, `format`, `adapter` (the reader
   override / the translator), `url`, `protocol`; reader/translator resolution and `slot_fit` are in
   `services/components.py`.

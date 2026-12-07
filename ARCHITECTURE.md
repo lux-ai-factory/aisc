@@ -306,9 +306,10 @@ The **adapter ABI** is the **one** pluggable extension point, with three **roles
 - **`endpoint`** (shown to users as a **translator**) — talks to a live service.
 
 A **component composes a source + a facet**: the facet is a **reader** (bytes → data) or a
-**translator** (a live address → an endpoint). Origin and format are **orthogonal**; the reader is
-chosen by the **file format** (auto-picked; overridable), the translator by the target protocol, and the
-source by the **origin**. The **facet's kind derives the component's type** (a reader's `produces` →
+**translator** (a live address → an endpoint). An adapter may fill **one or both** columns (one class
+with several roles; the manifest reports its `roles`). Origin and format are **orthogonal**; the reader
+is chosen by the **file format** (auto-picked; overridable), the translator by the target protocol, and
+the source by the **origin**. The **facet's kind derives the component's type** (a reader's `produces` →
 dataset/model; a translator → endpoint), and the stored `component_type` is kept for slot-fit. The
 worker always **materialises** the source to bytes, then the reader runs — an **upload is just another
 origin**. A source may be passed the component's **Type as context** (never a user field), there is **no
