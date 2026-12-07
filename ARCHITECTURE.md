@@ -294,6 +294,29 @@ pickle-backed cache must not be writable by evaluation plugins. Container count 
 
 ---
 
+## Scoped model note: the adapter model (one ABI, three roles)
+
+> This is a **model note**, not a new numbered `I<n>` invariant and not a waiver of any rule above. It
+> records the model the adapter decisions (ADR 0009–0015) converged on, so reviews can point at it.
+
+The **adapter ABI** is the **one** pluggable extension point, with three **roles**:
+
+- **`source`** — fetches the bytes (an *origin*);
+- **`reader`** (the `data` kind) — parses bytes (a *file format*);
+- **`endpoint`** — talks to a live service.
+
+A **data component composes a source + a reader**: origin and format are **orthogonal**, the reader is
+chosen by the **file format** (auto-picked; overridable) and the source by the component's **origin**.
+The worker always **materialises** the source to bytes, then the reader runs — an **upload is just
+another origin**. A source may be passed the component's **Type as context** (never a user field), there
+is **no adapter chaining** (the component composes them), and **adapters are not plugins** (an
+evaluation plugin may *ship* adapters). Endpoints are live behind the run door and data is materialised
+once; a source's secret stays at the point of use (I2/I7).
+
+See [ADR 0015](docs/adr/0015-the-adapter-model.md) and [`docs/adapter-model.md`](docs/adapter-model.md).
+
+---
+
 ## Worked example: the worker rule (I1)
 
 This is the rule that `pilot` broke, and the template for the others.

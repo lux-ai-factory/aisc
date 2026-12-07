@@ -53,6 +53,11 @@ or breaks an invariant does.
   **source** (origin: `upload`/`http`/plugin-shipped, an adapter kind) and a **reader** (format
   adapter); the worker materialises the source then the reader runs. Amends ADR 0013's fixed
   `{upload, url}`; no second adapter system.
+- [0015 — The adapter model](0015-the-adapter-model.md): one ABI, three roles (`source`/`reader`/
+  `endpoint`); a data component is a **source + reader** (orthogonal: reader by format, source by
+  origin); an upload is just an origin; component context is passed, not a source field; no chaining;
+  adapters are not plugins; secrets stay at the point of use. Consolidates ADRs 0009/0011/0012/0013/0014
+  as a reference ([`docs/adapter-model.md`](../adapter-model.md)); no invariant waived.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
