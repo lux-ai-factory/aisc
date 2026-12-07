@@ -1,7 +1,8 @@
 # The adapter model
 
 > One ABI, two columns. A component is a **source** + a **facet** (a **reader** or a **translator**).
-> Decision records: [ADR 0017](adr/0017-an-endpoint-is-an-address-source-and-a-translator.md) (an
+> Decision records: [ADR 0018](adr/0018-one-url-source.md) (one URL source),
+> [ADR 0017](adr/0017-an-endpoint-is-an-address-source-and-a-translator.md) (an
 > endpoint is an address source + a translator), [ADR 0016](adr/0016-two-columns-source-and-facet.md)
 > (the two-column model) and [ADR 0015](adr/0015-the-adapter-model.md) (one ABI, three roles); related:
 > [0009](adr/0009-components-adapters-and-the-run-door.md),
@@ -30,14 +31,16 @@ Every component picks **one source** and **one facet**:
 
 ```
 component
-├── source  (column 1)   yields="bytes"   upload | http | huggingface | …   ──►  bytes
-│                        yields="address" url | …                            ──►  a live address
+├── source  (column 1)   yields bytes           upload | huggingface | …   ──►  bytes
+│                        yields bytes + address url | …                     ──►  bytes OR a live address
 └── facet   (column 2)   ├── READER     (data)      csv | parquet | onnx | …  parses bytes
                          └── TRANSLATOR (endpoint)  openai | a2a | rest | …   talks to a live address
 ```
 
-- A source **yields** `"bytes"` (→ a reader) or `"address"` (→ a translator). The endpoint's address
-  is a **real source** (`url`), not an input of the translator (ADR 0017).
+- A source declares what it **can yield**: `"bytes"` (a reader reads them) and/or `"address"` (a
+  translator connects). The **consumer** interprets it: a reader **fetches** a URL's bytes
+  (materialise), a translator **connects** to the address (ADR 0018). One `url` source covers both
+  columns — a data component **and** an endpoint.
 - **The facet's kind derives the component type:** a **reader → a data component** (its `produces`
   decides **dataset vs model** — a model value type such as `onnx-session` is a model, otherwise a
   dataset); a **translator → an endpoint**.
@@ -68,7 +71,7 @@ behind the run door.
 
 A source sometimes needs to know the component's **Type** — e.g. Hugging Face resolves `datasets/…` for
 a dataset but a model repo for a model. That is passed as **context** from the derived type, **never** a
-user-entered source field. The built-in `upload`/`http`/`url` sources ignore it.
+user-entered source field. The built-in `upload`/`url` sources ignore it.
 
 ## What it is not
 
@@ -84,10 +87,10 @@ user-entered source field. The built-in `upload`/`http`/`url` sources ignore it.
 ## Where this lives in code
 
 - ABI + built-ins: `shared/plugin-interface/src/aisc_plugin_interface/adapters/`
-  (`source/` — `upload`/`http` yield bytes, `url` yields an address — `data/`, `endpoint/`,
+  (`source/` — `upload` yields bytes; `url` yields bytes **and** an address — `data/`, `endpoint/`,
   `base.py` (the adapter bases), `compat.py`).
 - Catalogue: `shared/plugin-manager` emits each adapter once with its **`roles`**
-  (`["source","reader"]`, `["endpoint"]`, …), a source's **`yields`** (`"bytes"`/`"address"`) and `kind`
+  (`["source","reader"]`, `["endpoint"]`, …), a source's **`yields`** (a list of `"bytes"`/`"address"`) and `kind`
   (the primary kind, for back-compat). An adapter that subclasses several bases (e.g. `SourceAdapter` +
   `DataAdapter`) reports every role and is discovered **once**; `adapter_roles()` in the interface
   derives the set.

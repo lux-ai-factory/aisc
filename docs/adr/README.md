@@ -50,7 +50,7 @@ or breaks an invariant does.
   `url`+`secret_key`; the worker **materialises** the origin and the **one** format adapter reads the
   file. Amends ADR 0012 decision 2 and ADR 0011 (no adapter chaining; the `remote` adapter is removed).
 - [0014 — A source is an adapter kind](0014-source-is-an-adapter-kind.md): a data component composes a
-  **source** (origin: `upload`/`http`/plugin-shipped, an adapter kind) and a **reader** (format
+  **source** (origin: `upload`/`url`/plugin-shipped, an adapter kind) and a **reader** (format
   adapter); the worker materialises the source then the reader runs. Amends ADR 0013's fixed
   `{upload, url}`; no second adapter system.
 - [0015 — The adapter model](0015-the-adapter-model.md): one ABI, three roles (`source`/`reader`/
@@ -70,6 +70,11 @@ or breaks an invariant does.
   inputs (amending ADR 0010) and keep only protocol/config. The endpoint's address is stored on the
   source (`source="url"`, `source_config={"url": …}`; `url` mirrored). Makes the two columns symmetric
   with data. No invariant waived.
+- [0018 — One URL source](0018-one-url-source.md): the `http` and `url` sources are the same ("a URL +
+  optional credential"), so they merge into the single **`url`** source; `SourceAdapter.yields`
+  becomes a set of what a source **can** produce (`upload` = bytes; `url` = bytes **and** address) and
+  the **consumer** interprets it (a reader fetches the bytes; a translator connects to the address).
+  Amends ADR 0017; migrates a stored `source="http"` to `"url"`. No invariant waived.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
