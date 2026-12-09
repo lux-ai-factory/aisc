@@ -49,8 +49,6 @@ services:
   aisc-eval:
     build: ../aisc-eval/
     container_name: aisc-eval
-    # volumes:
-    #   - ./eval-logging.yaml:/app/config/logging.yaml:ro
     environment:
       API_URL: ${API_URL} # Address of api-backend
       API_PREFIX: ${API_PREFIX}
@@ -69,8 +67,6 @@ services:
   aisc-eval-worker:
     build: ../aisc-eval/
     container_name: aisc-eval-worker
-    # volumes:
-    #   - ./eval-logging.yaml:/app/config/logging.yaml:ro
     environment:
       API_URL: ${API_URL} # Address of api-backend
       REDIS_BACKEND_URL: ${REDIS_BACKEND_URL}
@@ -94,8 +90,6 @@ services:
   aisc-eval-flower:
     build: ../aisc-eval/
     container_name: aisc-eval-flower
-    # volumes:
-    #   - ./eval-logging.yaml:/app/config/logging.yaml:ro
     environment:
       API_URL: ${API_URL} # Address of api-backend
       REDIS_BACKEND_URL: ${REDIS_BACKEND_URL}

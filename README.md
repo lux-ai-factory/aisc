@@ -1,6 +1,6 @@
 # AI Assessment Sandbox Configurator (AISC)
 
-> This branch holds the stable version of AISC, first released in June 2026.
+> The stable version of AISC, first released in June 2026.
 
 The **AI Assessment Sandbox Configurator** is a platform for evaluating and
 assessing risks in AI systems. It lets you upload models and datasets, configure

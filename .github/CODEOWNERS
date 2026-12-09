@@ -3,7 +3,6 @@
 
 /ARCHITECTURE.md            @sean-blevins
 /AGENTS.md                  @sean-blevins
-/docs/refactor-plan.md      @sean-blevins
-/docs/unified-modules-and-pilot-brief.md @sean-blevins
+/docs/                      @sean-blevins
 /docs/adr/                  @sean-blevins
 /tests/architecture/        @sean-blevins

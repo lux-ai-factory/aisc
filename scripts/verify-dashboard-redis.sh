@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Is the dashboard's Redis what it is supposed to be? (ANA-01)
+# Is the dashboard's Redis what it is supposed to be?
 #
-# The pilot's rule: Superset's cache is a Redis of its own — a password from the
+# The rule: Superset's cache is a Redis of its own — a password from the
 # environment, on a network no service running plugin code joins, publishing no
 # port. The compose file proves what would start (apps/backend's
 # tests/test_dashboard_redis_compose.py runs `docker compose config`); this script
