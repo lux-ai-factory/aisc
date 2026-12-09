@@ -23,16 +23,19 @@ invisible, and a single-source endpoint still showed a one-item dropdown.
 2. **A facet is compatible with a source iff `source.yields` contains the facet's consumed kind.**
    A bytes source feeds readers; an address source feeds translators; the `url` source (which yields
    **both**) feeds either.
-3. **The Add form composes any source + any compatible facet.** The left column is the source; the
-   right column offers the **compatible facets** and the **component type is derived from the chosen
-   facet** (a reader → dataset/model by `produces`; a translator → endpoint). When a source feeds
-   both, a small **Reader/Translator** toggle picks the facet. The **shortcuts stay** as presets that
-   fill both columns (Dataset/Model → upload + reader; LLM/Agent/REST → url + translator; Custom →
-   url + either).
+3. **Generic composition is the "Custom adapter…" shortcut only.** This shortcut composes **any**
+   source + any compatible facet: the left column is the source (the compatible sources); the right
+   column offers the **compatible facets** and the **component type is derived from the chosen facet**
+   (a reader → dataset/model by `produces`; a translator → endpoint); when the source feeds both, a
+   small **Reader/Translator** toggle picks the facet. The **standard shortcuts stay restricted
+   presets** that fill and fix both columns: **Dataset/Model** → the fixed `upload` source + the
+   format's readers (the existing override); **LLM/Agent/REST** → the read-only `url` source + their
+   **fixed** translator. They show **no** source pick, **no** toggle and **no** "any reader/translator"
+   freedom.
 4. **One compatible source is shown read-only.** When only one source fits the facet (the endpoint's
-   `url`), it is rendered as text, not a one-item dropdown.
-5. **The reader select lists every reader.** The format still supplies the **default** reader, but
-   **any** reader is selectable, so a custom (plugin-shipped) reader is reachable from the one form.
+   `url`, or a shortcut's fixed source), it is rendered as text, not a one-item dropdown.
+5. **The generic reader select lists every reader** — a custom (plugin-shipped) reader is reachable
+   from the one form; a standard shortcut's reader select lists only the format's readers.
 6. **The produced/consumed kinds are surfaced.** The source shows "Yields: …"; the facet shows
    "Consumes: …".
 
@@ -43,8 +46,9 @@ invisible, and a single-source endpoint still showed a one-item dropdown.
   from the source. No ABI, backend, or migration change.
 - **Back-compat:** the Edit form keeps the stored component's facet (endpoint → translator, else
   reader); a source that is not in the catalogue stays selectable.
-- **Guard:** none new. Covered by the webapp tests (endpoint source read-only; Yields/Consumes labels;
-  a both-source toggle; a custom reader reachable).
+- **Guard:** none new. Covered by the webapp tests (the generic toggle only on Custom; standard
+  shortcuts restricted — a fixed source, no toggle, no Adapter picker; the endpoint source read-only;
+  Yields/Consumes labels; a custom reader reachable from Custom).
 - **Cross-links:** [0014](0014-source-is-an-adapter-kind.md),
   [0016](0016-two-columns-source-and-facet.md), [0018](0018-one-url-source.md).
 - **Removal condition:** revisit if a facet ever consumes **both** kinds (then the compatibility test

@@ -77,11 +77,12 @@ or breaks an invariant does.
   Amends ADR 0017; migrates a stored `source="http"` to `"url"`. No invariant waived.
 - [0019 — Generic source + facet composition](0019-generic-source-and-facet-composition.md): a facet
   **consumes** a kind derived from its role (reader → bytes, translator → address); a facet fits a
-  source when the source `yields` that kind. The Add form composes **any** source + compatible facet
-  (a Reader/Translator toggle when the source yields both), the component type derives from the facet,
-  a single compatible source is read-only, the reader select lists every reader (a custom reader is
-  reachable), and Yields/Consumes labels surface the link. Completes ADRs 0016/0018; no invariant
-  waived.
+  source when the source `yields` that kind. The **Custom adapter…** shortcut composes **any** source +
+  compatible facet (a Reader/Translator toggle when the source yields both), derives the component type
+  from the facet, lists every reader (a custom reader is reachable) and shows Yields/Consumes labels;
+  the **standard shortcuts stay restricted presets** (Dataset/Model → fixed upload + the format's
+  readers; LLM/Agent/REST → read-only url + their fixed translator; no toggle). A single compatible
+  source is read-only. Completes ADRs 0016/0018; no invariant waived.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
