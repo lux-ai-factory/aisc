@@ -53,3 +53,21 @@ invisible, and a single-source endpoint still showed a one-item dropdown.
   [0016](0016-two-columns-source-and-facet.md), [0018](0018-one-url-source.md).
 - **Removal condition:** revisit if a facet ever consumes **both** kinds (then the compatibility test
   becomes a set intersection rather than membership — it already is one on the source side).
+
+## Addendum (2026-12-09) — one URL reachability test + guardrails
+
+`/projects/{pid}/sources/validate` now answers a neutral **reachability** question (plus a derived
+`kind`: `file` | `endpoint` | `unknown`, and an optional `content_type`) so the UI need not guess. In
+the form:
+
+- The check runs for **both** facets, gated on a URL source (skipped for `upload`), with an explicit
+  **Test** button next to the URL field (one path, one result) — "Reachable" / "Not reachable", with
+  the file wording kept for a reader.
+- **Guardrails:** a file address (kind `file` / a path format) with a **translator**, or a live
+  endpoint (kind `endpoint`) with an explicit format **reader**, is a **definite mismatch** (blocks
+  Add/Save); with no explicit reader it is a **warning**. An unreachable address is a warning (it does
+  not block on its own). A basic `http(s)://` shape check catches a typo. The guardrail is inert for
+  `upload` and before the check has run.
+- The `Save as secret` button saves the draft it is **next to** (a reader/translator secret like
+  `kaggle`'s is saved from its own draft, not the source's).
+
