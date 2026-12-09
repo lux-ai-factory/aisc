@@ -5,8 +5,8 @@ Standard library only (AST + file checks), so these run with no module venv:
     uv run --no-project --with pytest python -m pytest tests/architecture -q
 
 Named baseline violations are expected failures, but any new detected violation fails normally.
-As each baseline clears, its test passes. ADR 0001 governs consolidation baselines; ADR 0003 defers
-the execution baseline until the post-port milestone. These checks supplement instructions/review.
+As each baseline clears, its test passes. ADR 0001 governs the baseline allowlists; ADR 0003 governs
+the execution baseline. These checks supplement instructions/review.
 """
 from __future__ import annotations
 
@@ -28,13 +28,13 @@ def _files(pattern: str):
 
 def _scanned(pattern: str) -> list[Path]:
     """A guard's source set. An empty set is a failure: a guard must never pass because the
-    path it points at is stale or the tree is not checked out (see DOC-01 #121)."""
+    path it points at is stale or the tree is not checked out."""
     found = sorted(_files(pattern))
     assert found, f"guard source set is empty for {pattern!r} (stale path or uninitialised checkout)"
     return found
 
 
-def _baseline(actual, known, *, decision="ADR 0001: remaining consolidation baseline"):
+def _baseline(actual, known, *, decision="ADR 0001: remaining baseline"):
     """Fail new findings before marking named debt under its scoped decision."""
     actual, known = set(actual), set(known)
     assert not actual - known, f"new architectural violations: {sorted(actual - known)}"
@@ -87,7 +87,7 @@ def test_i3_eval_worker_has_no_backend_import():
 
 
 def test_i1_worker_does_not_fetch_from_backend_midrun():
-    """Post-port target (ADR 0003): dispatch contains inputs; only results post back."""
+    """I1 target (ADR 0003): dispatch contains inputs; only results post back."""
     fetches = {
         "get_evaluation_request", "get_evaluation_inputs", "get_dataset_file_content",
         "get_model_file_content", "get_project_settings_by_pid", "get_evaluation_plugins_status",
@@ -105,27 +105,26 @@ def test_i1_worker_does_not_fetch_from_backend_midrun():
                 if name in fetches:
                     used.append(f"{node.name}:{name}")
     _baseline(used, {
-        # Re-recorded for the main + frozen-unified-app merged tree (DOC-01 #121).
         # `run_evaluation` is the dispatcher: it attaches inputs (via `_embed_input_files`) and
         # project settings to the `run_plugin` signature before dispatch, so `run_plugin` itself
         # is self-contained and I1 holds. The AST heuristic cannot distinguish the dispatcher
         # from the runner, so these dispatch-time fetches are recorded as known findings (a
-        # heuristic limitation, not debt). Evidence: the eval conformance fold on this branch
+        # heuristic limitation, not debt). Evidence: the scrub and child-env helpers
         # (`aisc_eval/utils/scrub.py`, `plugin_child_env`, `_embed_input_files`/`_decode_input_file`).
-        # ADR 0003 / EXEC-01 #120 own the remaining post-port execution work.
+        # ADR 0003 owns the remaining execution work.
         "run_evaluation:get_evaluation_inputs",
         "run_evaluation:get_project_settings_by_pid",
         "_embed_input_files:get_dataset_file_content",
         "_embed_input_files:get_model_file_content",
         # Status reconciliation during finalisation (results path), not a mid-run input fetch.
         "finalize_evaluation:get_evaluation_plugins_status",
-    }, decision="ADR 0003: execution baseline until post-port execution milestone")
+    }, decision="ADR 0003: execution baseline")
 
 
 def test_i4_one_deployment_contract():
     """The deployment-mode contract is replaced by one feature-flag registry (I4)."""
-    # The merged tree dropped the pilot's `deployment.py` mode modules for the flag registry at
-    # `apps/backend/aisc_backend/flags.py`; that registry is now the I4 contract to guard.
+    # One feature-flag registry (`apps/backend/aisc_backend/flags.py`) replaces the old
+    # per-deployment mode modules (I4); the registry is the contract to guard.
     registries = sorted(str(p.relative_to(ROOT)) for p in _scanned("apps/**/flags.py"))
     assert len(registries) == 1, f"expected exactly one feature-flag registry, found {registries}"
     # A per-deployment mode contract must not reappear beside the registry.
@@ -135,8 +134,8 @@ def test_i4_one_deployment_contract():
 
 def test_i3_one_project_database_module():
     """One project-database path, not two."""
-    # The pilot's per-project `projectdb.py` modules are gone on the merged tree; Django's single
-    # `DATABASES` mapping is the one project-database path, so it is the source set to guard.
+    # Django's single `DATABASES` mapping is the one project-database path, so it is the source
+    # set to guard.
     modules = sorted(str(p.relative_to(ROOT)) for p in _files("**/projectdb.py"))
     settings = sorted(
         str(p.relative_to(ROOT))
@@ -219,10 +218,8 @@ def test_i11_no_step_containers():
             if _STEP_CONTAINER.search(name):
                 offenders.append(f"{path.name}:{name}")
     _baseline(offenders, {
-        # Re-recorded for the main + frozen-unified-app merged tree (DOC-01 #121): INT-01 kept
-        # main's compose files, whose one-shot `make_buckets` steps are known I11 debt. The
-        # pilot/docs tree renamed these into docker-compose.engine-standalone.yml (ADR 0001);
-        # retiring them is REL-01/REL-02 work.
+        # The compose files keep one-shot `make_buckets` steps, which are known I11 debt
+        # (ADR 0001); retiring them is tracked work.
         "docker-compose.yml:make_buckets",
         "docker-compose-infra.yml:make_buckets",
         "docker-compose-infra.development.yml:make_buckets",
