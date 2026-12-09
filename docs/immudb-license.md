@@ -36,8 +36,8 @@ Each version changes to **Apache 2.0 four years after publication**, under the l
 change terms. Do not assume that the current release is already Apache-licensed, or infer a change
 date solely from a copyright year.
 
-## Refactor decision
+## Decision
 
-Keep main's existing immudb audit implementation for now, per
-[ADR 0001](adr/0001-mainline-first-consolidation.md). No second audit store or commercial license
-purchase is introduced by this documentation decision.
+AISC uses a single immudb audit implementation, per
+[ADR 0001](adr/0001-mainline-first-consolidation.md). There is no second audit store and no
+commercial immudb license purchase.

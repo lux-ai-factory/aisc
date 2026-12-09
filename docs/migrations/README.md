@@ -7,14 +7,14 @@ readers:
 - an **agent maintaining the platform** who needs the exact surface that changed.
 
 The `from` version is always a **named release** (a `vX.Y.Z` tag — see `gh release list`).
-The `to` version is the release the branch is heading for; while it is unreleased the guide
-says so and points at the branch as the source of truth.
+The `to` version is the release the guide is written for; while it is unreleased the guide
+says so.
 
 ## Guides
 
 | from | to | status |
 |---|---|---|
-| [v1.3.0](./v1.3.0-to-v1.4.0.md) | v1.4.0 (provisional) | upcoming — from `integration/int-01-frozen-unified-app` |
+| [v1.3.0](./v1.3.0-to-v1.4.0.md) | v1.4.0 (provisional) | upcoming |
 
 ## Writing a new one
 

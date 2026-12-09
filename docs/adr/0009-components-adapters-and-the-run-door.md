@@ -5,23 +5,22 @@
 deferral of the I2 run-local door for **assessed and instrument endpoints**). I1 self-contained dispatch
 stays deferred.
 **Invariant:** I3 — wording changed ("one connection/adapter model beside `AIComponent`" → "one component
-model and one adapter mechanism"); I2 — delivery brought forward for endpoint inputs; I7 — target
+model and one adapter mechanism"); I2 — the run-local door applies to endpoint inputs; I7 — target
 credentials leave the plugin environment.
-**Owner:** AISC project owner (implementation owners assigned per phase)
+**Owner:** AISC project owner (implementation owners assigned per workstream)
 **Date:** 2026-11-20
 
 ## Context
 
-The frozen integration branch has four overlapping ways to turn "what the user has" into "what a plugin
-can use":
+Four overlapping ways to turn "what the user has" into "what a plugin can use" exist:
 
 1. `aisc_plugin_interface.input_providers`: a plugin hard-wires one file reader per input.
 2. `poc/input-adapater-chain` (unmerged, across five repos): user-selected, ordered chains of
    `BaseInputAdapter`s that convert file formats. Plugin-manager discovers them.
-3. `aisc_backend/adapters` (CON-01) with `Connection`, `Helper` and `RunBinding`: protocol adapters that
+3. `aisc_backend/adapters` with `Connection`, `Helper` and `RunBinding`: protocol adapters that
    run **only in the backend** ("Test connection"). The run does not use them. The worker receives the
    `llm` component's URL and decrypted key and hands both to the plugin.
-4. `model_session` on the exploration branches: a parallel session API for ML models.
+4. A parallel `model_session` API for ML models.
 
 As a result, an LLM is represented both as an `llm` component and as an `openai` connection, a judge is
 a third thing (`Helper`), and a run records its target twice (`EvaluationInput` and `RunBinding`). Every
@@ -29,9 +28,7 @@ new protocol needs new schema columns (`Connection.model`, `.path`, `.body_templ
 wrap open-source LLM libraries are handed the real target key, which those libraries may log.
 
 The use cases (tabular ML on files or served models, LLM benchmarks against OpenAI-compatible APIs,
-agents, bespoke REST APIs and web UIs, with judges) are recorded in
-[`../component-adapter-plan.md`](../component-adapter-plan.md) §1, along with the decisions D-1 to D-20
-taken in discussion.
+agents, bespoke REST APIs and web UIs, with judges) drove this decision.
 
 ## Decision
 
@@ -52,8 +49,8 @@ taken in discussion.
    registration, not a migration. Plugin-manager discovers adapters in any package, including plugin
    packages (a plugin may ship its own), and every adapter is offered wherever its types fit. One
    adapter per binding: no user-built chains. The input providers become the standard data adapters,
-   the CON-01 `openai`, `oip`, `rest` and `a2a` adapters become the standard endpoint adapters, and
-   `model_session` is not ported.
+   the existing `openai`, `oip`, `rest` and `a2a` adapters become the standard endpoint adapters, and
+   `model_session` is not adopted.
 3. **The role is on the slot, not on the thing.** `@evaluation_input` gains `accepts`, `role`
    (subject/input/instrument), an optional default or required `adapter`, and how the plugin is handed
    an endpoint (in its input value and/or declared env vars). `EvaluationInput` is the single binding,
@@ -78,11 +75,8 @@ taken in discussion.
    job/poll mode, stateful agent sessions, the `predictor` value type, plugins that read a target URL
    from their own config, adapter sandboxing, and I1 self-contained dispatch.
 
-On acceptance:
-- I3 in `ARCHITECTURE.md` and AGENTS.md read "one component model and one adapter mechanism".
-- The I2 delivery-scope paragraph names this ADR and drops the target-credential exception for endpoint
-  inputs.
-- Brief D5's "connections and adapters … beside `AIComponent`" is annotated with a pointer to this ADR.
+This makes I3 in `ARCHITECTURE.md` and AGENTS.md read "one component model and one adapter mechanism";
+the I2 paragraph names this ADR and drops the target-credential exception for endpoint inputs.
 
 ## Consequences
 
@@ -96,8 +90,8 @@ On acceptance:
   top-level dependency (I8).
 - **Catalogue LLM plugins** that take the target URL and key in their own plugin config (promptfoo,
   langbite, strongreject, ragas, agentdojo, MLA-BiTe) keep working as they do today. They gain the door
-  only once they are converted to declare an endpoint slot. That conversion is plugin-repo work tracked
-  in the implementation plan, not a gate for this ADR.
+  only once they are converted to declare an endpoint slot. That conversion is plugin-repo work, not a
+  gate for this ADR.
 - **Guard:** none added to `tests/architecture` (AGENTS: no checker per invariant). Behavioural tests
   replace one: a run against a mock target asserts that the target sees the real key and the plugin
   environment and input do not.

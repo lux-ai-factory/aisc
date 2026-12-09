@@ -1,12 +1,6 @@
 # AI Assessment Sandbox Configurator (AISC)
 
 > This branch holds the stable version of AISC, first released in June 2026.
->
-> The beta version lives on the [`pilot`](https://github.com/lux-ai-factory/aisc/tree/pilot) branch. It is the
-> version we use to run the pilots that validate the Sandbox Configurator, and the one to choose if you want to try
-> every function it offers. It is still evolving, so your feedback is very welcome.
->
-> Want to take part in a pilot? See the [call for pilots](https://aifactory.lu/open-call-for-pilots).
 
 The **AI Assessment Sandbox Configurator** is a platform for evaluating and
 assessing risks in AI systems. It lets you upload models and datasets, configure
@@ -68,8 +62,7 @@ scripts/make-buckets.sh
 ```
 
 The **first** start downloads the images and clones the default evaluation
-plugins, so it can take a few minutes. (The bundled plugin downloader is
-temporary and will be replaced by the public plugin catalogue.) 
+plugins, so it can take a few minutes.
 
 When the stack is up, open:
 
@@ -173,7 +166,7 @@ are in **[docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)**.
 
 ---
 
-## ⚠️ Current limitations & roadmap
+## ⚠️ Current limitations
 
 The platform currently assumes that both the AI system under test and the test
 data are **uploaded into the platform**:
@@ -191,13 +184,6 @@ Note that the platform's *own* infrastructure is already fully configurable at
 deployment time: object storage is any S3-compatible endpoint (`S3_URL`,
 `S3_USER`, `S3_PASSWORD`, `S3_*_BUCKET`), the database is any PostgreSQL instance
 (`DB_*`), and the broker/cache likewise (`MQ_*`, `REDIS_*`).
-
-**What we are doing about it:** we are introducing **connection profiles**:
-configure your storage and your system's API endpoint once, then create datasets
-by reference and register models as endpoints, with evaluations connecting
-directly to your infrastructure at run time and credentials stored encrypted,
-write-only. Progress is tracked in
-[lux-ai-factory/aisc#52](https://github.com/lux-ai-factory/aisc/issues/52).
 
 ---
 

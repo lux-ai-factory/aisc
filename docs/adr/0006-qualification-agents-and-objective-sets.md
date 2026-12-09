@@ -2,18 +2,18 @@
 
 **Status:** accepted
 **Invariant:** I8 — no new moving part; the one new dependency (`pypdf`) decided here, and I6 (versioning) and I5 (the domain lives in the model layer) referenced
-**Owner:** AISC project owner (qualification/objectives workstream, epic E4)
+**Owner:** AISC project owner (qualification/objectives workstream)
 **Date:** 2026-11-17
 
 ## Context
 
-QUAL-01 (#113) is the last E4 port: the pilot's qualification steps (risk mapper, built-in objective
-profiles, custom objective sets, document pre-fill, the card agent, the card-component snapshot
-against the engine). Four of those need a decision before they can land:
+The qualification steps (risk mapper, built-in objective profiles, custom objective sets, document
+pre-fill, the card agent, the card-component snapshot against the engine) raise four questions that
+need a decision before they can land:
 
-1. **They call a model.** The pilot's "Suggest with AI", the pre-fill and the card agent all speak to
-   an OpenAI-compatible chat endpoint. The unified backend already stores a project's *helper* models
-   (CON-01, encrypted `ProjectConfig` secret store) and the reporting workstream already talks to
+1. **They call a model.** The "Suggest with AI" feature, the pre-fill and the card agent all speak to
+   an OpenAI-compatible chat endpoint. The backend already stores a project's *helper* models
+   (an encrypted `ProjectConfig` secret store) and the reporting workstream already talks to
    HTTP services, but there was no shared way to resolve "which model does this feature use".
 2. **Reading an uploaded document** (.pdf/.docx/.txt/.md) needs a PDF text extractor; `.docx` is
    already covered by `python-docx`, `.txt`/`.md` need nothing.
@@ -31,7 +31,7 @@ against the engine). Four of those need a decision before they can land:
    a refusal — and makes one OpenAI-compatible chat call. The risk mapper's proposer is now that same
    helper (`services/risk_mapper.resolve_proposer`). **With no model configured the endpoints answer
    `503` and change nothing**: no proposal is ever invented locally to look like a model's answer.
-   A helper is the *project's* endpoint, so it is read through CON-01's allowed-hosts door immediately
+   A helper is the *project's* endpoint, so it is read through the allowed-hosts door immediately
    before the call (`guard_url`) and refused as `400` when the door closes — the assistants cannot be
    used to reach a machine the project may not reach. The stack setting is the deployment's own
    configuration rather than project input, so it is not put through the project's allowlist.
@@ -64,7 +64,7 @@ against the engine). Four of those need a decision before they can land:
   No new container, service or port.
 - **I8:** no new moving part. The model call is an outbound HTTP call to the endpoint the project
   already declared as a helper (or to the operator's stack setting), and the helper path takes
-  CON-01's allowed-hosts door like every other call out. Nothing is added to the deployment.
+  the allowed-hosts door like every other call out. Nothing is added to the deployment.
 - **Reversibility:** the two stack settings default to unset, so a deployment that configures nothing
   gets the same behaviour as before with an honest `503` on the three AI features.
 - **Not decided here:** the eval/qualification worker boundary (ADR 0003) is untouched — nothing in

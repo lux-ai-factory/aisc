@@ -15,25 +15,25 @@ or breaks an invariant does.
 ## Accepted decisions
 
 - [0001 — Mainline-first consolidation](0001-mainline-first-consolidation.md): one best-effort immudb
-  audit writer, mainline-only upgrades and isolated Superset cache.
-- [0002 — Unified-app-first feature port](0002-unified-app-first-feature-port.md): superseded by 0003;
-  historical rationale for deferring self-contained dispatch and the run-local door.
+  audit writer, mainline-only upgrades and an isolated Superset cache.
+- [0002 — Unified-app-first feature port](0002-unified-app-first-feature-port.md): **superseded by 0003**;
+  the earlier rationale for deferring self-contained dispatch and the run-local door.
 - [0003 — Frozen unified-app integration](0003-frozen-unified-app-port-and-worker-boundary.md):
-  selective mainline integration, rewrite unshipped migrations, immediate plugin environment boundary,
-  deny-by-default ORM access and pragmatic pilot UI review. Supersedes 0002, not 0001's audit decision.
-- [0007 — Results bridge and the dashboard's own Redis](0007-results-dashboard-bridge-and-cache.md):
-  signed, scoped dashboard links; the pilot's bridge API with its fail-closed token rule; the Superset
-  cache as an opt-in `analytics` profile (implements ADR 0001's isolated-cache decision); charts read
-  through the visualizer's own repository.
+  selective mainline integration, rewrite of unshipped migrations, the immediate plugin environment
+  boundary, deny-by-default ORM access and pragmatic UI review. Supersedes 0002, not 0001's audit
+  decision.
 - [0004 — Reporting renderer](0004-reporting-renderer-dependencies.md): **superseded by 0005**; its
-  in-process `reportlab` choice is withdrawn (it reproduced the information, not the pilot's renderer).
-- [0005 — Report renderer](0005-report-renderer-weasyprint-and-plugin-abi.md): adopt the pilot's
-  WeasyPrint/Jinja renderer, CSS and cairosvg logos, and the `aisc_report_plugin_interface` ABI with the
-  bundled `aisc-report-plugin-*` tool renderers; `reportlab` is dropped. The I8 decision for the E5
-  reporting dependencies, written before they are added.
+  in-process `reportlab` choice is withdrawn.
+- [0005 — Report renderer](0005-report-renderer-weasyprint-and-plugin-abi.md): **superseded by 0008**; the
+  WeasyPrint/Jinja renderer, CSS and cairosvg logos, and the `aisc_report_plugin_interface` ABI. The I8
+  decision for the reporting dependencies.
+- [0007 — Results bridge and the dashboard's own Redis](0007-results-dashboard-bridge-and-cache.md):
+  signed, scoped dashboard links; the bridge API's fail-closed token rule; the Superset cache as an
+  opt-in `analytics` profile (implements ADR 0001's isolated-cache decision); charts read through the
+  visualizer's own repository.
 - [0009 — Components, adapters and the run door](0009-components-adapters-and-the-run-door.md): one
   component model (`Connection`/`Helper`/`RunBinding` fold into `AIComponent`), one adapter mechanism in
-  `aisc_plugin_interface.adapters`, and the I2 run door brought forward for endpoint inputs.
+  `aisc_plugin_interface.adapters`, and the I2 run door for endpoint inputs.
 - [0010 — Adapter-declared input forms and face run-time options](0010-adapter-declared-inputs.md): an
   adapter declares its own form (`Adapter.inputs()` / `AdapterInput`, inferred from `Config` by default);
   a face declares its run-time parameters (`Face.parameters`); `url`/`secret` stay the component column /
@@ -83,7 +83,9 @@ or breaks an invariant does.
   the **standard shortcuts stay restricted presets** (Dataset/Model → fixed upload + the format's
   readers; LLM/Agent/REST → read-only url + their fixed translator; no toggle). A single compatible
   source is read-only. Completes ADRs 0016/0018; no invariant waived.
-
-Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
+- [0020 — The adapter model as binding invariants](0020-the-adapter-model-as-binding-invariants.md):
+  promotes the adapter model (ADRs 0009–0019) to two numbered invariants — **I12** (one extension
+  point: the adapter ABI; adapters are not plugins) and **I13** (a component is a source plus a facet,
+  and a facet fits a source by kind). Records the model as binding; no invariant waived.
 
 The point is to make "someone ran ahead" into "the team decided", with a cost and an exit — cheaply.

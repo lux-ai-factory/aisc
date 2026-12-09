@@ -3,15 +3,15 @@
 **Status:** accepted
 **Supersedes:** [ADR 0005](0005-report-renderer-weasyprint-and-plugin-abi.md) (its external-service seam and its four bundled per-tool renderer packages are withdrawn)
 **Invariant:** I3 — one implementation per concern (the second renderer is withdrawn); I8 referenced (no new moving part); I11 referenced (no new container)
-**Owner:** AISC project owner (reporting workstream, epic E5)
+**Owner:** AISC project owner (reporting workstream)
 **Date:** 2026-11-19
 
 ## Context
 
-ADR 0005 ported the pilot's WeasyPrint/Jinja renderer **and** kept the pilot's separate report service
+ADR 0005 adopted the WeasyPrint/Jinja renderer **and** kept a separate report service
 behind `REPORT_SERVICE_URL`, and vendored the report-plugin ABI plus four per-tool renderer
 distributions (`aisc_report_plugin_{langbite,mlareject,promptfoo,strongreject}`) into the backend. The
-merge of the colleague's `feat/unified-app` branch landed his version of that seam in full: a headless
+merge of the reviewed branch landed that seam in full: a headless
 `apps/report` service (`aisc-report`), a `REPORT_SERVICE_URL` POST path and `apps/report` registered as
 a submodule and a compose service. The merged backend now carries **two implementations of the same
 concern** — the in-process `report_renderer/` engine and the external `apps/report` renderer, chosen at
@@ -53,12 +53,12 @@ container.
    contract over our versioned snapshot, not a generic renderer service.
 3. **The vendored per-tool packages and the entry-point discovery path are removed.** The four
    `aisc_report_plugin_*` distributions and the backend's `aisc_report_plugin_interface` copy leave
-   `apps/backend`; each tool's renderer is ported into its `aisc-plugin-*` repository. The reusable ABI
+   `apps/backend`; each tool's renderer moves into its `aisc-plugin-*` repository. The reusable ABI
    pieces (`BaseToolRenderer`, `ToolRun`, the i18n/templating helpers) fold into the published
    plugin-interface package rather than a second vendored interface. The `aisc_report.tools`
    entry-point group (and `tools_abi.registry()`) is dropped in favour of the plugin contract.
 4. **The generic fallback stays.** A tool whose plugin declares no fragment renderer still prints the
-   pilot's generic measurements table, as it does today — moving the renderer into the plugin changes
+   generic measurements table, as it does today — moving the renderer into the plugin changes
    where the real renderer comes from, not what happens without one.
 5. **No service, no container, no new repository.** Rendering runs in-process in the backend (I11: the
    deployable set does not grow); the fragment ABI is a Python interface published with the plugin

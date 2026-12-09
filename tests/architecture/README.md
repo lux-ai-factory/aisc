@@ -4,10 +4,8 @@
 concrete repeatable mistakes; a green result does not prove the architecture is correct. There is no
 requirement for one script per invariant or an up-front import-linter project.
 
-Read [`AGENTS.md`](../../AGENTS.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md), and the
-[mainline-first plan](../../docs/refactor-plan.md). Scope is recorded in
-[ADR 0001](../../docs/adr/0001-mainline-first-consolidation.md) and
-[ADR 0003](../../docs/adr/0003-frozen-unified-app-port-and-worker-boundary.md).
+Read [`AGENTS.md`](../../AGENTS.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md), and the ADRs that record
+the exceptions in [`docs/adr/`](../../docs/adr/).
 
 ```bash
 uv run --no-project --with pytest python -m pytest tests/architecture -q -rxX
@@ -16,47 +14,43 @@ uv run --no-project --with pytest python -m pytest tests/architecture -q -rxX
 ## What the suite checks
 
 - Required Python source trees exist, so missing submodules do not silently pass.
-- The plugin interface and eval worker do not import backend/platform internals.
+- The plugin interface and eval worker do not import backend internals.
 - Named backend-fetch calls in worker task functions.
 - Deployment-contract files and duplicate project-DB modules.
 - A heuristic for full domain stacks (frontend + API + migrations).
 - Step-container names in top-level compose files.
 
+### Candidates
+
+Two adapter-model rules (I12, I13 — see [ADR 0020](../../docs/adr/0020-the-adapter-model-as-binding-invariants.md))
+are recorded as **candidate** checks, not required checkers:
+
+- **I12** — no second adapter registry/mechanism appears.
+- **I13** — no component with two sources or two facets, and no facet paired with a source that does not
+  yield its consumed kind.
+
 ## Baselines, not blanket expected failures
 
-The current pilot checkout already violates several destination rules. Each check lists its known
-findings under ADR 0001. **New findings fail before existing findings are marked `xfail`.** A cleared
-baseline passes automatically; remove retired entries as its implementation lands. Consolidation
-baselines expire at completion; ADR 0003 extends **only the execution baseline** to the post-port
-execution milestone. That named expected failure may remain when the feature port ships. The later
-execution milestone clears it. Baselines cannot grow without a reviewed decision.
-
-When landing these guards on main + frozen unified-app layers, review each source-specific finding. The current
-pilot function/file names are not a ready-made merged-tree allowlist. Document any reconciliation with
-its source evidence and linking ADR; do not use blanket skips to make the merge pass.
-Add one small deny-by-default project-route coverage guard during SEC-02 (issue manifest in
-`../../docs/refactor-issues.json`) with named public/global/internal exceptions. It complements
-two-project role/related-object/download tests. The eval child environment must have a closed allowlist;
-do not permit inherited worker-wide credentials as an expected failure.
+Each check lists its known findings as an itemised baseline. **New findings fail before existing findings
+are allowed.** A cleared baseline passes automatically; remove retired entries as its work lands. Baselines
+cannot grow without a reviewed decision.
 
 The helpers do not detect arbitrary renamed networking, dynamic imports, semantic duplication or all
-domain layouts. For example, `control-objectives` is not a full-stack match for the layout heuristic.
-Review still covers these. The suite intentionally does not count Redis instances: Superset's isolated
-cache is required by the current trust boundary.
+domain layouts. For example, a partial-stack domain module does not match the layout heuristic. Review
+still covers these. The suite intentionally does not count Redis instances: Superset's isolated cache is
+required by the current trust boundary.
 
 ## Behavioural evidence
 
-Add checks with the feature that owns them: mainline upgrade and clean install; ORM tenant read/write,
-related-object and download isolation; same app graph across flags; immutable published versions and
-reopen/history behaviour; one audit writer; core evaluation with compliance disabled; pilot reporting
+Add checks with the feature that owns them: upgrade and clean install; ORM tenant read/write,
+related-object and download isolation; the same app graph across flags; immutable published versions and
+reopen/history behaviour; one audit writer; core evaluation with the optional domains absent; reporting
 with real PDF/Word outputs and version/evidence provenance. PostgreSQL RLS is not required.
 
-Keep real execution smoke tests for functional parity. Backend-down completion, run-local doors,
-plugin environment/credential isolation, worker-crash recovery and general adapter sandbox/session
-frameworks belong to the post-port milestone (ADR 0003). Worker-wide secrets in plugin children are
-an **immediate gate**; add a small deny-by-default route-coverage guard and two-project role tests.
-Ported outbound paths still require scrub
-checks. Do not assert lossless audit delivery: main's immudb writer remains best-effort.
+Keep real execution smoke tests for functional parity. Backend-down completion, run-local doors, plugin
+environment/credential isolation and worker-crash recovery are open work (ADR 0003). Worker-wide secrets
+in plugin children are a closed gate: the child environment uses a narrow allowlist. Outbound paths
+require scrub checks. Do not assert lossless audit delivery: the immudb writer is best-effort.
 
-Run the small suite in existing CI when landing it on main. Use appropriate frontend tools/review for
-TypeScript dependencies; Python import checks do not cover them.
+Run the small suite in CI. Use appropriate frontend tools/review for TypeScript dependencies; Python
+import checks do not cover them.

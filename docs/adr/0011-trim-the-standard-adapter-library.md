@@ -4,7 +4,7 @@
 **Invariant:** none changed. Amends [ADR 0009](0009-components-adapters-and-the-run-door.md) decision 2
 (the standard adapter list) and [ADR 0010](0010-adapter-declared-inputs.md) decision 2 (the built-in
 inputs). The adapter mechanism, the run door and I2/I7 are untouched.
-**Owner:** AISC project owner (implementation owners per phase)
+**Owner:** AISC project owner (implementation owners per workstream)
 **Date:** 2026-12-03
 
 ## Context
@@ -23,7 +23,7 @@ fewest options that still cover every dev-targets group, with complexity only in
 1. **The standard library is exactly:** data `csv, tsv, parquet, onnx`; endpoint `openai, a2a,
    rest`. Everything else is removed from `BUILTIN_DATA_ADAPTERS` / `BUILTIN_ENDPOINT_ADAPTERS`.
 2. **`oip` is not deleted from the product.** It moves to the sibling `aisc-plugin-example` as a
-   **custom** adapter, keeping the id `oip`, so stored components still resolve and the KServe/EP-04
+   **custom** adapter, keeping the id `oip`, so stored components still resolve and the KServe
    path is unchanged. `agent-poll` and `dev-targets-chat` are likewise custom examples in
    `aisc-plugin-example`; `download-onnx`, `hf-onnx`, `long-csv` are removed.
 3. **A raw `file` slot is a core passthrough, not an adapter.** A data component whose format has no

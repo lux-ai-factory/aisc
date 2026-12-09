@@ -1,6 +1,6 @@
 # Results, the analytics dashboard bridge and the dashboard's own Redis
 
-*ANA-01 (#115). Decisions: [ADR 0007](../adr/0007-results-dashboard-bridge-and-cache.md); the isolated
+*Decisions: [ADR 0007](../adr/0007-results-dashboard-bridge-and-cache.md); the isolated
 cache was decided in [ADR 0001](../adr/0001-mainline-first-consolidation.md).*
 
 The results page (per AI-card version: what was run, by which tool, against which component, plus the
@@ -64,8 +64,8 @@ DELETE /api/v1/projects/{pid}/results/dashboard     # unregister
 
 Both need **editor** on the project, both are audited (`dashboard_registration`), and both answer with
 what the dashboard did rather than raising: `{"registered": true|false, "bridge_configured": …}`. A
-dashboard that is down, slow or unconfigured never stops a person working. The bridge calls the pilot's
-own API with the pilot's header:
+dashboard that is down, slow or unconfigured never stops a person working. The bridge calls the
+dashboard's own API with the dashboard's header:
 
 ```
 POST   <DASHBOARD_BRIDGE_URL>/api/v1/aisc_project/<pid>          {"slug", "name"}
@@ -73,8 +73,8 @@ DELETE <DASHBOARD_BRIDGE_URL>/api/v1/aisc_project/<pid>
 PUT    <DASHBOARD_BRIDGE_URL>/api/v1/aisc_project/<pid>/plugins  {"plugin", "label", "version", "project_name", "visualizations", "again"}
 ```
 
-The pilot pushed registration on project create and deletion on drop; here it is an explicit action,
-because the unified app has no project-lifecycle hook that may make an external call.
+Registration is an explicit action, not an automatic one: the platform has no project-lifecycle
+hook that may make an external call.
 
 ## The dashboard's own Redis (compose profile `analytics`)
 

@@ -9,14 +9,13 @@ If you believe an invariant must change, **stop and write an ADR** in [`docs/adr
 
 ## The invariants (one line each)
 
-**Delivery exception:** ADR 0003 supersedes 0002: defer I1 and inherited *per-run target credential*
-handling until post-port, but block worker-wide secret inheritance by plugin subprocesses now. ADR 0009
-brings the I2 run-local door forward **for endpoint inputs** (the plugin gets a loopback door URL and a
-run token, never the target's key); self-contained dispatch (I1) stays deferred.
+**Current status:** plugin subprocesses run under a narrow environment allowlist and an endpoint input
+reaches its target through the run-local door (ADR 0009). Self-contained dispatch (I1) and withholding
+inherited *per-run* target credentials on the non-endpoint paths remain open.
 
 - **I1 — a run is self-contained.** Hand the worker everything at dispatch; it must finish with the
-  backend and platform **down**; the backend observes status by id; results are posted at the end.
-  *Never add a mid-run call from the run path to a backend/platform endpoint.*
+  backend **down**; the backend observes status by id; results are posted at the end.
+  *Never add a mid-run call from the run path to a backend endpoint.*
 - **I2 — a door, not a credential.** A plugin never receives the assessed system's secret; it calls a
   door that lives **with the run**, withholds the key, enforces the allowlist, and scrubs. Implemented for
   endpoint inputs (ADR 0009).
@@ -27,8 +26,8 @@ run token, never the target's key); self-contained dispatch (I1) stays deferred.
   `MIDDLEWARE` or the URLconf. Toggle behaviour with a registered feature flag.
 - **I5 — the domain is the model layer.** Own your tables via ORM models/migrations in your app; never
   query another app's tables with raw SQL; one migration tool.
-- **I6 — one version cut, one audit writer.** Extend main's immudb audit module; preserve its best-effort
-  delivery semantics for this refactor (ADR 0001). Immutability is enforced in app code.
+- **I6 — one version cut, one audit writer.** One backend audit module (immudb) with best-effort delivery;
+  immutability is enforced in app code.
 - **I7 — no secret leaves the point of use.** Scrub every outbound path (plugin, artifact, log, message).
 - **I8 — new moving part ⇒ ADR.** A new service, database, datastore or top-level dependency needs an ADR
   with an owner, a cost, and a removal condition.
@@ -43,37 +42,13 @@ run token, never the target's key); self-contained dispatch (I1) stays deferred.
 - **I11 — one container per deployable process.** A container is one long-lived service (layer, published, or
   infra). Migrations/init are **steps**, dev tools are **profiles**, a domain is **never** split across
   containers. (The deployment view of I9.)
-
-## Refactor scope (2026-11-16; ADR 0001 + ADR 0003)
-
-- Freeze reviewed `feat/unified-app` pins; start from main/master in parent and selectively merge frozen
-  backend, webapp, eval, plugin-interface and plugin-manager commits. **Do not merge the parent** or
-  qualification/controls legacy app branches. Preserve mainline parent deployment/e2e/docs.
-  Only mainline installations need data-preserving upgrades; exploration-branch data needs no importer.
-- Enforce project isolation and roles through one ORM/access mechanism across all endpoints.
-  PostgreSQL RLS is not required. Fix unified-app's permissions, membership and version-history gaps.
-  Use deny-by-default route coverage and two-project behavioural tests; fix the plugin child environment
-  allowlist before considering isolation complete (ADR 0003).
-- Port pilot's full retained reporting behaviour into the one backend/webapp report feature, extending
-  useful unified-app foundations. Preserve explicit publish and immutable snapshots.
-- Preserve the pilot launcher's look, feel, navigation and four-step assessment flow in the existing
-  React webapp. Structure pages and table-owning Django features around the plan §2.1 / brief D11–D12
-  mapping; reuse unified-app functionality beneath the pilot presentation. Close-enough visual review
-  of the shell and hubs is sufficient; no pixel-perfect acceptance gate.
-- Keep one audit implementation: main's backend audit helper + immudb. Do not port a second ledger,
-  gateway witness or inter-service outbox/relay. Delivery remains best-effort, not lossless.
-- Keep Superset's isolated Redis cache. Sharing a technology does not require sharing a trust boundary.
-- Preserve the working main/unified-app plugin runtime during the port. A plugin subprocess must never
-  inherit worker-wide service credentials; a narrow environment allowlist is an immediate gate.
-  Self-contained dispatch, run-local doors and isolation of *per-run target credentials* are post-port
-  work (ADR 0003). Port required adapter functionality through existing mechanisms.
-- Only mainline data needs preservation: unshipped unified-app compliance migrations may be rewritten
-  into destination Django apps. Keep existing functionality until duplication is proved and reviewed;
-  new production renderer dependencies need an I8 ADR, not a premature feature cut.
-- Keep layer/domain consolidation and optional-domain flags in scope; retire duplicate platform/domain
-  services after feature parity without requiring the deferred execution redesign.
-- Instructions/review decide architecture; the small pytest suite catches concrete regressions.
-  Do not create a checker per invariant or expand this port into a tooling project.
+- **I12 — one extension point: the adapter ABI; adapters are not plugins.** The adapter ABI is the one
+  pluggable mechanism for reaching an origin, a format or a live service (a **source**, a **reader** or a
+  **translator**). New integration work MUST be a new adapter, or a new role on an existing adapter — never
+  a parallel path. A plugin MAY ship adapters, but is not itself an integration point.
+- **I13 — a component is a source plus a facet.** A component MUST compose exactly one source and one facet
+  (a reader or a translator) with no adapter chaining; a facet fits a source iff the source yields the kind
+  the facet consumes; the component's type derives from the facet. (See ADR 0020.)
 
 ## Before you propose a change
 
@@ -87,29 +62,22 @@ the guard's allowlist entry plus the linking ADR is the only acceptable form.
 ## Map of the docs
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — **binding** invariants, enforcement, ADR process.
-- [`docs/refactor-plan.md`](docs/refactor-plan.md) — **the phased implementation plan** and the
-  invariant → guard → step spine. Start here to do the work.
-- [`docs/unified-modules-and-pilot-brief.md`](docs/unified-modules-and-pilot-brief.md) — **the decisions**
-  (D1–D12): the unified-app-first roadmap, pilot feature port and five-step method.
 - [`docs/architecture.md`](docs/architecture.md) — how AISC works (descriptive; subordinate to the above).
-- [`docs/exploration-branches.md`](docs/exploration-branches.md) — how pilot branches are treated (features,
-  not code).
+- [`docs/adapter-model.md`](docs/adapter-model.md) — the adapter/component model (I12/I13).
 - [`tests/architecture/`](tests/architecture/README.md) — small regression checks and their limitations.
 - [`docs/adr/`](docs/adr/) — **the exceptions**: the only sanctioned way to change an invariant.
-- [`docs/appendices/`](docs/appendices/) — per-step and per-concern detail.
 - [`docs/migrations/`](docs/migrations/README.md) — **per-release upgrade guides** (`vX-to-vY.md`) for
   plugin authors and agents: what changed in plugin-interface/manager, backend, eval and webapp, and
   what to do about it.
-- [`SCRATCH-platform-adapters/`](SCRATCH-platform-adapters/README.md) — **scratch design notes** (not
-  binding): the case for consolidating the platform app, feature flags, and the adapter design.
+- [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) and [`docs/ops/`](docs/ops/) — day-to-day
+  development and operations.
+- `docs/archive/` — superseded planning and historical notes. **Not binding**; kept for provenance.
 
 ## Working rules for agents here
 
-The full loop is [`docs/refactor-plan.md`](docs/refactor-plan.md) §1. In short:
-
-- **Port the need, not the code.** Don't port something because it exists — ask if it's needed, if it
-  duplicates or overlaps existing code, and if an existing mechanism can be extended instead. Basic
-  assumptions are fine; when the need is genuinely ambiguous, **ask a human** rather than port it.
+- **Extend the existing mechanism.** Ask if a change is needed, if it duplicates or overlaps existing
+  code, and if an existing mechanism can be extended instead. Basic assumptions are fine; when the need is
+  genuinely ambiguous, **ask a human**.
 - Prefer editing an existing module over adding a new one; prefer a model over a query; prefer a flag over
   a mode; prefer a local call over a network hop; prefer a step over a container.
 - Do not silence or delete a guard to make a change pass. Shrink named violation baselines as work lands;

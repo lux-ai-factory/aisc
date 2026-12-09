@@ -2,7 +2,7 @@
 
 **Status:** accepted
 **Invariant:** I3 — one implementation per concern; **no invariant waived**. This ADR states the model
-the adapter decisions have converged on; it consolidates [0009](0009-components-adapters-and-the-run-door.md),
+the adapter decisions have converged on; it gathers [0009](0009-components-adapters-and-the-run-door.md),
 [0011](0011-trim-the-standard-adapter-library.md), [0012](0012-drop-resource-component-type.md),
 [0013](0013-data-component-origin-and-format-adapter.md) and [0014](0014-source-is-an-adapter-kind.md)
 and is descriptive of the code, not a change to it.

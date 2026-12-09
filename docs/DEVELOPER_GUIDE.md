@@ -112,8 +112,7 @@ evaluation worker.
 > (`http://dev-targets:8090`); a service on your host is
 > `http://host.docker.internal:<port>`; a private/LAN host must be listed under
 > *Allowed internal hosts*; a public host needs nothing. A plugin's **own tool
-> calls** bypass the door but share the same addressing. See
-> [Security § Where a target lives](appendices/security.md#where-a-target-lives-addressing).
+> calls** bypass the door but share the same addressing.
 
 ---
 
