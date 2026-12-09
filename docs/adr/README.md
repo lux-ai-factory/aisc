@@ -75,6 +75,13 @@ or breaks an invariant does.
   becomes a set of what a source **can** produce (`upload` = bytes; `url` = bytes **and** address) and
   the **consumer** interprets it (a reader fetches the bytes; a translator connects to the address).
   Amends ADR 0017; migrates a stored `source="http"` to `"url"`. No invariant waived.
+- [0019 — Generic source + facet composition](0019-generic-source-and-facet-composition.md): a facet
+  **consumes** a kind derived from its role (reader → bytes, translator → address); a facet fits a
+  source when the source `yields` that kind. The Add form composes **any** source + compatible facet
+  (a Reader/Translator toggle when the source yields both), the component type derives from the facet,
+  a single compatible source is read-only, the reader select lists every reader (a custom reader is
+  reachable), and Yields/Consumes labels surface the link. Completes ADRs 0016/0018; no invariant
+  waived.
 
 Worker-ready epics, dependency gates and detailed issue bodies: [`../refactor-issues.json`](../refactor-issues.json).
 
