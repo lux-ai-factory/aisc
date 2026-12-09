@@ -1,0 +1,97 @@
+name: Plugin integration
+
+# Exercises the plugin boundary in two ways that need no browser and no running
+# stack:
+#   * the run door's one-door / N-named-slots model (apps/eval tests), which is
+#     what a fan-out plugin like EndpointFanoutExample relies on;
+#   * the example plugin itself, cloned from its own repository at a pinned ref
+#     and tested against this checkout's aisc-plugin-interface.
+# The example is cloned rather than vendored as a submodule: plugins are content
+# selected at runtime, not a stack layer, so the composition root does not pin one.
+on:
+  pull_request:
+  push:
+    branches:
+      - "master"
+      - "main"
+      - "dev"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXAMPLE_REPO: lux-ai-factory/aisc-plugin-example
+  # Pin to a tag or commit for reproducibility; a branch is a starting point.
+  EXAMPLE_REF: integration/int-01-frozen-unified-app
+
+jobs:
+  door-integration:
+    name: Door integration (one door, N named slots)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The submodules are public but use SSH URLs, so point git at HTTPS for CI.
+      - name: Point submodule SSH URLs at HTTPS
+        run: >
+          git config --global
+          url."https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/".insteadOf
+          "git@github.com:"
+
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install the eval worker
+        working-directory: apps/eval
+        run: uv sync
+
+      - name: Run the run-door integration tests
+        working-directory: apps/eval
+        run: uv run pytest tests/test_door.py -q -rxX
+
+  example-plugin:
+    name: Example plugin (cloned) — tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Point submodule SSH URLs at HTTPS
+        run: >
+          git config --global
+          url."https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/".insteadOf
+          "git@github.com:"
+
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # Clone the example plugin at the pinned ref (not a submodule).
+      - name: Clone the example plugin
+        run: |
+          git clone "https://github.com/${EXAMPLE_REPO}.git" "$RUNNER_TEMP/aisc-plugin-example"
+          git -C "$RUNNER_TEMP/aisc-plugin-example" checkout "$EXAMPLE_REF"
+
+      # The example depends on aisc-plugin-interface>=0.5.0, which is not on PyPI;
+      # install this checkout's interface (editable) together with the example so
+      # the resolver sees them in one pass.
+      - name: Install the stack interface + the example
+        working-directory: ${{ runner.temp }}/aisc-plugin-example
+        run: |
+          uv venv
+          uv pip install -e "$GITHUB_WORKSPACE/shared/plugin-interface" -e . pytest
+
+      - name: Run the example plugin's tests
+        working-directory: ${{ runner.temp }}/aisc-plugin-example
+        run: .venv/bin/python -m pytest tests -q -rxX
